@@ -21,3 +21,6 @@ ruvector.db
 
 # Claude Flow runtime data
 # Environment variables
+
+# Generated static site, deployed separately
+/site/

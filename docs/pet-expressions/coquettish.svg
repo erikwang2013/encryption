@@ -75,15 +75,15 @@
   <ellipse cx="92" cy="130" rx="26" ry="8" fill="#FFFFFF" opacity="0.14"/>
 
   
-  <ellipse cx="76" cy="184" rx="11" ry="6.5" fill="#F472B6" opacity="0.30"/>
-  <ellipse cx="164" cy="184" rx="11" ry="6.5" fill="#F472B6" opacity="0.30"/>
-  <circle cx="96" cy="158" r="13" fill="#F8FAFC"/>
-  <circle cx="144" cy="158" r="13" fill="#F8FAFC"/>
-  <circle cx="98" cy="160" r="6.2" fill="#0F172A"/>
-  <circle cx="146" cy="160" r="6.2" fill="#0F172A"/>
-  <circle cx="95.6" cy="157.4" r="2.1" fill="#FFFFFF"/>
-  <circle cx="143.6" cy="157.4" r="2.1" fill="#FFFFFF"/>
+  
+  
+  
+  
+  
+  
+  
+  
 
   
   <circle cx="120" cy="188" r="9" fill="#1E1B4B" opacity="0.6"/>
-  <path d="M115 194 h10 l3.5 14 q-8.5 3 -17 0 z" fill="#1E1B4B" opacity="0.6"/></g><g class="ex-face"><ellipse cx="120" cy="172" rx="46" ry="36" fill="#3B4EDB"/><path d="M 83.65,161.64 Q 96,143.05 108.35,161.64" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/><path class="ex-anim-pulse" style="animation-delay:0s" d="M 144,163.19 C 130.08,152.54 136.08,142.71 144,151.45 C 151.92,142.71 157.92,152.54 144,163.19 Z" fill="#FF7AA2"/><ellipse cx="120" cy="186.6" rx="5.38" ry="5.15" fill="none" stroke="#FFFFFF" stroke-width="2.08"/><ellipse class="ex-anim-pulse" cx="86.25" cy="175.55" rx="10.14" ry="5.46" fill="#FF8FB3" opacity="0.7"/><ellipse class="ex-anim-pulse" cx="153.75" cy="175.55" rx="10.14" ry="5.46" fill="#FF8FB3" opacity="0.7"/><path class="ex-anim-heart" style="animation-delay:0.0s" d="M 80.74,127.1 C 71.45,120 75.46,113.45 80.74,119.28 C 86.01,113.45 90.02,120 80.74,127.1 Z" fill="#FF7AA2"/><path class="ex-anim-heart" style="animation-delay:0.7s" d="M 162.54,118.18 C 155.24,112.6 158.39,107.46 162.54,112.03 C 166.68,107.46 169.83,112.6 162.54,118.18 Z" fill="#FF7AA2"/><path class="ex-anim-heart" style="animation-delay:1.3s" d="M 149.45,141.88 C 144.41,138.03 146.58,134.47 149.45,137.63 C 152.31,134.47 154.49,138.03 149.45,141.88 Z" fill="#FF7AA2"/></g></g></svg>
+  <path d="M115 194 h10 l3.5 14 q-8.5 3 -17 0 z" fill="#1E1B4B" opacity="0.6"/></g><g class="ex-face"><path d="M 83.65,161.64 Q 96,143.05 108.35,161.64" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/><path class="ex-anim-pulse" style="animation-delay:0s" d="M 144,163.19 C 130.08,152.54 136.08,142.71 144,151.45 C 151.92,142.71 157.92,152.54 144,163.19 Z" fill="#FF7AA2"/><ellipse cx="120" cy="186.6" rx="5.38" ry="5.15" fill="none" stroke="#FFFFFF" stroke-width="2.08"/><ellipse class="ex-anim-pulse" cx="86.25" cy="175.55" rx="10.14" ry="5.46" fill="#FF8FB3" opacity="0.7"/><ellipse class="ex-anim-pulse" cx="153.75" cy="175.55" rx="10.14" ry="5.46" fill="#FF8FB3" opacity="0.7"/><path class="ex-anim-heart" style="animation-delay:0.0s" d="M 80.74,127.1 C 71.45,120 75.46,113.45 80.74,119.28 C 86.01,113.45 90.02,120 80.74,127.1 Z" fill="#FF7AA2"/><path class="ex-anim-heart" style="animation-delay:0.7s" d="M 162.54,118.18 C 155.24,112.6 158.39,107.46 162.54,112.03 C 166.68,107.46 169.83,112.6 162.54,118.18 Z" fill="#FF7AA2"/><path class="ex-anim-heart" style="animation-delay:1.3s" d="M 149.45,141.88 C 144.41,138.03 146.58,134.47 149.45,137.63 C 152.31,134.47 154.49,138.03 149.45,141.88 Z" fill="#FF7AA2"/></g></g></svg>

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 810" width="1000" height="810" role="img"
      aria-labelledby="archTitle archDesc"
-     font-family="ui-sans-serif, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+     font-family="'Noto Sans', 'Noto Sans SC', 'DejaVu Sans', 'Liberation Sans', sans-serif">
   <title id="archTitle">架构设计：erikwang2013/encryption</title>
   <desc id="archDesc">四类能力（对称、非对称、哈希、密钥派生），每类都由契约接口、注册表、门面管理器与算法实现组成，另有主密钥工厂与横切内部组件。</desc>
 
@@ -28,7 +28,7 @@
   <text x="224" y="133" font-size="11.5" fill="#475569">Laravel · ThinkPHP · Hyperf · webman · 原生 PHP：只依赖契约与门面，不依赖具体算法</text>
 
   <!-- gap 1 -->
-  <text x="589" y="164" font-size="11.5" fill="#64748B" text-anchor="middle">① 应用调用门面：<tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">$manager-&gt;encrypt($data, 'aes-256-gcm')</tspan></text>
+  <text x="589" y="164" font-size="11.5" fill="#64748B" text-anchor="middle">① 应用调用门面：<tspan font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">$manager-&gt;encrypt($data, 'aes-256-gcm')</tspan></text>
   <line x1="292" y1="174" x2="292" y2="192" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#arwDown)"/>
   <line x1="490" y1="174" x2="490" y2="192" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#arwDown)"/>
   <line x1="688" y1="174" x2="688" y2="192" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#arwDown)"/>
@@ -58,7 +58,7 @@
   </g>
 
   <!-- gap 2 -->
-  <text x="589" y="282" font-size="11.5" fill="#64748B" text-anchor="middle">② 门面按标识解析实现：<tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">$registry-&gt;get($id)</tspan>，未知标识抛出异常</text>
+  <text x="589" y="282" font-size="11.5" fill="#64748B" text-anchor="middle">② 门面按标识解析实现：<tspan font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">$registry-&gt;get($id)</tspan>，未知标识抛出异常</text>
   <line x1="292" y1="292" x2="292" y2="310" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#arwDown)"/>
   <line x1="490" y1="292" x2="490" y2="310" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#arwDown)"/>
   <line x1="688" y1="292" x2="688" y2="310" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#arwDown)"/>
@@ -85,7 +85,7 @@
   </g>
 
   <!-- gap 3 -->
-  <text x="589" y="388" font-size="11.5" fill="#64748B" text-anchor="middle">③ 每个实现按自身的 <tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">getIdentifier()</tspan> 注册；重复注册同一标识会被拒绝</text>
+  <text x="589" y="388" font-size="11.5" fill="#64748B" text-anchor="middle">③ 每个实现按自身的 <tspan font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">getIdentifier()</tspan> 注册；重复注册同一标识会被拒绝</text>
   <line x1="292" y1="402" x2="292" y2="420" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#arwDown)"/>
   <line x1="490" y1="402" x2="490" y2="420" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#arwDown)"/>
   <line x1="688" y1="402" x2="688" y2="420" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#arwDown)"/>
@@ -118,7 +118,7 @@
   <line x1="886" y1="540" x2="886" y2="520" stroke="#34D399" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arwUp)"/>
 
   <!-- ═══ implementations ═══ -->
-  <g font-size="11.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" fill="#334155">
+  <g font-size="11.5" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace" text-anchor="middle" fill="#334155">
     <rect x="204" y="546" width="176" height="26" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
     <text x="292" y="563.5">aes-256-gcm</text>
     <rect x="204" y="582" width="176" height="26" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
@@ -155,8 +155,8 @@
   <rect x="24" y="196" width="164" height="298" rx="12" fill="#FFF7ED" stroke="#FDBA74"/>
   <text x="38" y="222" font-size="12" font-weight="700" fill="#9A3412">EncryptionManager</text>
   <text x="38" y="237" font-size="12" font-weight="700" fill="#9A3412">Factory</text>
-  <text x="38" y="258" font-size="9.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#C2410C">fromMasterKey(</text>
-  <text x="38" y="271" font-size="9.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#C2410C">  $master32, $default)</text>
+  <text x="38" y="258" font-size="9.5" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace" fill="#C2410C">fromMasterKey(</text>
+  <text x="38" y="271" font-size="9.5" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace" fill="#C2410C">  $master32, $default)</text>
   <text x="38" y="294" font-size="10.5" fill="#7C2D12">为每种算法派生一个子密钥，</text>
   <text x="38" y="308" font-size="10.5" fill="#7C2D12">使用 HMAC-SHA256 与独立</text>
   <text x="38" y="322" font-size="10.5" fill="#7C2D12">info 标签，然后一次性</text>
@@ -165,13 +165,13 @@
   <text x="38" y="374" font-size="10" fill="#C2410C">主密钥必须恰好为</text>
   <text x="38" y="387" font-size="10" fill="#C2410C">32 字节，否则抛出异常。</text>
   <text x="38" y="411" font-size="10" fill="#C2410C">安装 ext-sodium 后会</text>
-  <text x="38" y="424" font-size="10" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#C2410C">sodium-xchacha20</text>
+  <text x="38" y="424" font-size="10" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace" fill="#C2410C">sodium-xchacha20</text>
   <text x="38" y="437" font-size="10" fill="#C2410C">自动加入。</text>
   <text x="38" y="461" font-size="10" fill="#C2410C">SM2 需要 ext-gmp。</text>
   <line x1="188" y1="343" x2="200" y2="343" stroke="#F59E0B" stroke-width="2" marker-end="url(#arwRail)"/>
 
   <!-- ═══ cross-cutting ═══ -->
   <rect x="204" y="752" width="770" height="46" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-dasharray="7 5"/>
-  <text x="220" y="771" font-size="11" fill="#475569">横切实现：<tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#334155">src/Internal/EncryptThenMacBlob.php</tspan>（encrypt-then-MAC trait） · <tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#334155">src/Exception/</tspan></text>
-  <text x="220" y="789" font-size="11" fill="#475569"><tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#334155">EncryptionException</tspan>（所有失败） · <tspan font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#334155">UnsupportedNationalAlgorithmException</tspan>（SM1 / SM7 / SM9 未内置）</text>
+  <text x="220" y="771" font-size="11" fill="#475569">横切实现：<tspan font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace" fill="#334155">src/Internal/EncryptThenMacBlob.php</tspan>（encrypt-then-MAC trait） · <tspan font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace" fill="#334155">src/Exception/</tspan></text>
+  <text x="220" y="789" font-size="11" fill="#475569"><tspan font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace" fill="#334155">EncryptionException</tspan>（所有失败） · <tspan font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace" fill="#334155">UnsupportedNationalAlgorithmException</tspan>（SM1 / SM7 / SM9 未内置）</text>
 </svg>

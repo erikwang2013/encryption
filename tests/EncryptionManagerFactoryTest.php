@@ -210,7 +210,9 @@ final class EncryptionManagerFactoryTest extends TestCase
         $encryptor = $mgr->registry()->get($identifier);
         self::assertInstanceOf(EncryptorInterface::class, $encryptor);
         $prop = new \ReflectionProperty($encryptor, 'key');
-        $prop->setAccessible(true); // PHP 8.0 必需，8.1+ 为 no-op
+        if (PHP_VERSION_ID < 80100) {
+            $prop->setAccessible(true); // PHP 8.0 必需，8.1+ 为 no-op
+        }
 
         return bin2hex((string) $prop->getValue($encryptor));
     }

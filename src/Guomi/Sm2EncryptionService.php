@@ -84,7 +84,9 @@ final class Sm2EncryptionService
                 );
             }
             $method = new \ReflectionMethod(Sm2::class, 'pointMultiply');
-            $method->setAccessible(true);
+            if (PHP_VERSION_ID < 80100) {
+                $method->setAccessible(true);
+            }
             self::$pointMultiply = $method;
         }
 

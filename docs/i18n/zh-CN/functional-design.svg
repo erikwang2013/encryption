@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 716" width="1000" height="716" role="img"
      aria-labelledby="featTitle featDesc"
-     font-family="ui-sans-serif, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+     font-family="'Noto Sans', 'Noto Sans SC', 'DejaVu Sans', 'Liberation Sans', sans-serif">
   <title id="featTitle">功能设计：erikwang2013/encryption</title>
   <desc id="featDesc">组件能力地图：对称加密、非对称加密、哈希、密钥派生、基于口令的 KDF 与国密算法，以及设计原则、安全默认值与扩展路径。</desc>
 
@@ -17,15 +17,15 @@
   <text x="98" y="144" font-size="10.5" fill="#64748B">EncryptorRegistry · EncryptionManager</text>
   <line x1="60" y1="166" x2="296" y2="166" stroke="#E2E8F0"/>
   <rect x="60" y="176" width="93" height="23" rx="11" fill="#EEF2FF" stroke="#C7D2FE"/>
-  <text x="106.5" y="191.5" font-size="11" fill="#3730A3" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">aes-256-gcm</text>
+  <text x="106.5" y="191.5" font-size="11" fill="#3730A3" text-anchor="middle" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">aes-256-gcm</text>
   <rect x="161" y="176" width="126" height="23" rx="11" fill="#EEF2FF" stroke="#C7D2FE"/>
-  <text x="224" y="191.5" font-size="11" fill="#3730A3" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">sodium-xchacha20</text>
+  <text x="224" y="191.5" font-size="11" fill="#3730A3" text-anchor="middle" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">sodium-xchacha20</text>
   <rect x="60" y="206" width="126" height="23" rx="11" fill="#EEF2FF" stroke="#C7D2FE"/>
-  <text x="123" y="221.5" font-size="11" fill="#3730A3" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">aes-256-cbc-hmac</text>
+  <text x="123" y="221.5" font-size="11" fill="#3730A3" text-anchor="middle" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">aes-256-cbc-hmac</text>
   <rect x="194" y="206" width="66" height="23" rx="11" fill="#EEF2FF" stroke="#C7D2FE"/>
-  <text x="227" y="221.5" font-size="11" fill="#3730A3" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">sm4-cbc</text>
+  <text x="227" y="221.5" font-size="11" fill="#3730A3" text-anchor="middle" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">sm4-cbc</text>
   <rect x="60" y="236" width="66" height="23" rx="11" fill="#EEF2FF" stroke="#C7D2FE"/>
-  <text x="93" y="251.5" font-size="11" fill="#3730A3" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">zuc-128</text>
+  <text x="93" y="251.5" font-size="11" fill="#3730A3" text-anchor="middle" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">zuc-128</text>
   <text x="60" y="278" font-size="11" fill="#475569">每个实例一把密钥，每次调用随机 IV。</text>
   <text x="60" y="292" font-size="11" fill="#475569">二进制载荷，AEAD 或 encrypt-then-MAC</text>
 
@@ -38,7 +38,7 @@
   <text x="420" y="157" font-size="10.5" fill="#64748B">AsymmetricCryptoManager</text>
   <line x1="382" y1="166" x2="618" y2="166" stroke="#E2E8F0"/>
   <rect x="382" y="176" width="40" height="23" rx="11" fill="#F5F3FF" stroke="#C4B5FD"/>
-  <text x="402" y="191.5" font-size="11" fill="#5B21B6" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">sm2</text>
+  <text x="402" y="191.5" font-size="11" fill="#5B21B6" text-anchor="middle" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">sm2</text>
   <text x="382" y="224" font-size="11" fill="#475569">每次调用都传入密钥对：</text>
   <text x="382" y="238" font-size="11" fill="#475569">公钥加密，私钥解密。</text>
   <text x="382" y="252" font-size="11" fill="#475569">密钥与密文均以十六进制字符串传递。</text>
@@ -53,9 +53,9 @@
   <text x="742" y="144" font-size="10.5" fill="#64748B">HasherRegistry · HashingManager</text>
   <line x1="704" y1="166" x2="940" y2="166" stroke="#E2E8F0"/>
   <rect x="704" y="176" width="60" height="23" rx="11" fill="#ECFEFF" stroke="#67E8F9"/>
-  <text x="734" y="191.5" font-size="11" fill="#155E75" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">sha256</text>
+  <text x="734" y="191.5" font-size="11" fill="#155E75" text-anchor="middle" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">sha256</text>
   <rect x="772" y="176" width="40" height="23" rx="11" fill="#ECFEFF" stroke="#67E8F9"/>
-  <text x="792" y="191.5" font-size="11" fill="#155E75" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">sm3</text>
+  <text x="792" y="191.5" font-size="11" fill="#155E75" text-anchor="middle" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">sm3</text>
   <text x="704" y="224" font-size="11" fill="#475569">单向摘要，无需密钥材料，</text>
   <text x="704" y="238" font-size="11" fill="#475569">两种算法均输出 32 字节。</text>
   <text x="704" y="252" font-size="11" fill="#475569">digest() 返回二进制，digestHex() 返回文本。</text>
@@ -71,7 +71,7 @@
   <text x="98" y="377" font-size="10.5" fill="#64748B">KeyDerivationManager</text>
   <line x1="60" y1="386" x2="296" y2="386" stroke="#E2E8F0"/>
   <rect x="60" y="396" width="86" height="23" rx="11" fill="#F0FDFA" stroke="#5EEAD4"/>
-  <text x="103" y="411.5" font-size="11" fill="#115E59" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">hkdf-sha256</text>
+  <text x="103" y="411.5" font-size="11" fill="#115E59" text-anchor="middle" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">hkdf-sha256</text>
   <text x="60" y="444" font-size="11" fill="#475569">按 RFC 5869 将高熵密钥材料</text>
   <text x="60" y="458" font-size="11" fill="#475569">扩展为不同用途的子密钥：</text>
   <text x="60" y="472" font-size="11" fill="#475569">derive($ikm, $salt, $length, $info).</text>
@@ -87,7 +87,7 @@
   <text x="420" y="377" font-size="10.5" fill="#64748B">PasswordBasedKdfManager</text>
   <line x1="382" y1="386" x2="618" y2="386" stroke="#E2E8F0"/>
   <rect x="382" y="396" width="106" height="23" rx="11" fill="#FFFBEB" stroke="#FCD34D"/>
-  <text x="435" y="411.5" font-size="11" fill="#92400E" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">pbkdf2-sha256</text>
+  <text x="435" y="411.5" font-size="11" fill="#92400E" text-anchor="middle" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">pbkdf2-sha256</text>
   <text x="382" y="444" font-size="11" fill="#475569">用随机盐和固定迭代次数</text>
   <text x="382" y="458" font-size="11" fill="#475569">拉伸人类口令</text>
   <text x="382" y="472" font-size="11" fill="#475569">（构造函数默认 310000 次）。</text>
@@ -102,15 +102,15 @@
   <text x="742" y="364" font-size="10.5" fill="#64748B">src/Guomi：同一套契约</text>
   <line x1="704" y1="386" x2="940" y2="386" stroke="#E2E8F0"/>
   <rect x="704" y="396" width="40" height="23" rx="11" fill="#FFF1F2" stroke="#FDA4AF"/>
-  <text x="724" y="411.5" font-size="11" fill="#9F1239" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">sm2</text>
+  <text x="724" y="411.5" font-size="11" fill="#9F1239" text-anchor="middle" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">sm2</text>
   <rect x="752" y="396" width="40" height="23" rx="11" fill="#FFF1F2" stroke="#FDA4AF"/>
-  <text x="772" y="411.5" font-size="11" fill="#9F1239" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">sm3</text>
+  <text x="772" y="411.5" font-size="11" fill="#9F1239" text-anchor="middle" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">sm3</text>
   <rect x="800" y="396" width="66" height="23" rx="11" fill="#FFF1F2" stroke="#FDA4AF"/>
-  <text x="833" y="411.5" font-size="11" fill="#9F1239" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">sm4-cbc</text>
+  <text x="833" y="411.5" font-size="11" fill="#9F1239" text-anchor="middle" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">sm4-cbc</text>
   <rect x="874" y="396" width="66" height="23" rx="11" fill="#FFF1F2" stroke="#FDA4AF"/>
-  <text x="907" y="411.5" font-size="11" fill="#9F1239" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">zuc-128</text>
+  <text x="907" y="411.5" font-size="11" fill="#9F1239" text-anchor="middle" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">zuc-128</text>
   <rect x="704" y="426" width="178" height="23" rx="11" fill="#FFFFFF" stroke="#FDA4AF" stroke-dasharray="5 4"/>
-  <text x="793" y="441.5" font-size="11" fill="#9F1239" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">SM1 / SM7 / SM9 → 异常</text>
+  <text x="793" y="441.5" font-size="11" fill="#9F1239" text-anchor="middle" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">SM1 / SM7 / SM9 → 异常</text>
   <text x="704" y="474" font-size="11" fill="#475569">国密不是独立 API：注册实现后，</text>
   <text x="704" y="488" font-size="11" fill="#475569">通过与 AES 或 SHA-256 相同的</text>
   <text x="704" y="502" font-size="11" fill="#475569">管理器调用。</text>

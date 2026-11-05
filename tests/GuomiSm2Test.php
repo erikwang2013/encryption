@@ -50,7 +50,9 @@ final class GuomiSm2Test extends TestCase
         );
 
         $method = new \ReflectionMethod(Sm2::class, 'pointMultiply');
-        $method->setAccessible(true); // PHP 8.0 必需，8.1+ 为 no-op
+        if (PHP_VERSION_ID < 80100) {
+            $method->setAccessible(true); // PHP 8.0 必需，8.1+ 为 no-op
+        }
         self::assertTrue($method->isStatic());
     }
 

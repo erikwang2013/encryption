@@ -28,6 +28,7 @@
     },
     "require": {
         "php": "^8.0",
+        "php-64bit": "*",
         "ext-openssl": "*",
         "pohoc/crypto-sm": "^0.0.2"
     },

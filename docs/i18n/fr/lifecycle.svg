@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Generated from docs/lifecycle.svg by scripts/i18n-build-svg.php (fr) — edit docs/i18n/labels/fr.json instead. -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 660" width="1000" height="660" role="img" aria-labelledby="lifeTitle lifeDesc" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 660" width="1000" height="660" role="img" aria-labelledby="lifeTitle lifeDesc" font-family="'Noto Sans', 'Noto Sans SC', 'DejaVu Sans', 'Liberation Sans', sans-serif">
   <title id="lifeTitle">Cycle de vie d'une requête — erikwang2013/encryption</title>
   <desc id="lifeDesc">Cycle de vie d'une valeur protégée : provisionner une clé maîtresse de 32 octets, dériver les sous-clés par algorithme, enregistrer les implémentations, chiffrer avec un IV aléatoire, persister le blob versionné, puis résoudre, vérifier et déchiffrer ; plus la rotation et les modes de défaillance.</desc>
 
@@ -27,7 +27,7 @@
     <line x1="60" y1="168" x2="225" y2="168" stroke="#E2E8F0"/>
     <text x="60" y="194" font-size="10.2" fill="#475569">clé de 32 octets (env ou KMS),</text>
     <text x="60" y="212" font-size="8.5" fill="#475569">jamais un mot de passe brut.</text>
-    <text x="60" y="236" font-size="10" fill="#334155" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">base64_decode($envKey)</text>
+    <text x="60" y="236" font-size="10" fill="#334155" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">base64_decode($envKey)</text>
   </g>
   <line x1="245" y1="185" x2="272" y2="185" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#lcArw)"/>
   <g>
@@ -38,7 +38,7 @@
     <line x1="298" y1="168" x2="463" y2="168" stroke="#E2E8F0"/>
     <text x="298" y="194" font-size="9.8" fill="#475569">Une sous-clé par algorithme,</text>
     <text x="298" y="212" font-size="8.5" fill="#475569">pour ne jamais réutiliser de clé.</text>
-    <text x="298" y="236" font-size="10" fill="#334155" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">dgn:derive:aes-gcm</text>
+    <text x="298" y="236" font-size="10" fill="#334155" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">dgn:derive:aes-gcm</text>
   </g>
   <line x1="483" y1="185" x2="510" y2="185" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#lcArw)"/>
   <g>
@@ -49,7 +49,7 @@
     <line x1="536" y1="168" x2="701" y2="168" stroke="#E2E8F0"/>
     <text x="536" y="194" font-size="10.9" fill="#475569">Implémentation stockée sous</text>
     <text x="536" y="212" font-size="9.8" fill="#475569">son propre getIdentifier().</text>
-    <text x="536" y="236" font-size="10" fill="#334155" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">$registry-&gt;register($cipher)</text>
+    <text x="536" y="236" font-size="10" fill="#334155" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">$registry-&gt;register($cipher)</text>
   </g>
   <line x1="721" y1="185" x2="748" y2="185" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#lcArw)"/>
   <g>
@@ -60,7 +60,7 @@
     <line x1="774" y1="168" x2="939" y2="168" stroke="#E2E8F0"/>
     <text x="774" y="194" font-size="9.6" fill="#475569">IV / nonce aléatoire par appel,</text>
     <text x="774" y="212" font-size="11" fill="#475569">tag AEAD ou encrypt-then-MAC.</text>
-    <text x="774" y="236" font-size="10" fill="#334155" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">$manager-&gt;encrypt($data)</text>
+    <text x="774" y="236" font-size="10" fill="#334155" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">$manager-&gt;encrypt($data)</text>
   </g>
 
   <!-- wrap to read path -->
@@ -75,7 +75,7 @@
     <line x1="60" y1="372" x2="225" y2="372" stroke="#E2E8F0"/>
     <text x="60" y="398" font-size="11" fill="#475569">blob binaire en colonne BLOB,</text>
     <text x="60" y="416" font-size="9" fill="#475569">ou base64 pour un stockage texte.</text>
-    <text x="60" y="440" font-size="10" fill="#334155" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">v1 | IV | tag | ciphertext</text>
+    <text x="60" y="440" font-size="10" fill="#334155" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">v1 | IV | tag | ciphertext</text>
   </g>
   <line x1="245" y1="389" x2="272" y2="389" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#lcArw)"/>
   <g>
@@ -98,7 +98,7 @@
     <text x="536" y="398" font-size="9.6" fill="#475569">Préfixe et longueur sont vérifiés</text>
     <text x="536" y="416" font-size="9.2" fill="#475569">avant que le tag / MAC ne soit comparé</text>
     <text x="536" y="434" font-size="11" fill="#475569">à temps constant.</text>
-    <text x="536" y="452" font-size="10" fill="#334155" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">hash_equals()</text>
+    <text x="536" y="452" font-size="10" fill="#334155" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">hash_equals()</text>
   </g>
   <line x1="721" y1="389" x2="748" y2="389" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#lcArw)"/>
   <g>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Generated from docs/lifecycle.svg by scripts/i18n-build-svg.php (bn) — edit docs/i18n/labels/bn.json instead. -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 660" width="1000" height="660" role="img" aria-labelledby="lifeTitle lifeDesc" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 660" width="1000" height="660" role="img" aria-labelledby="lifeTitle lifeDesc" font-family="'Noto Sans', 'Noto Sans SC', 'DejaVu Sans', 'Liberation Sans', sans-serif">
   <title id="lifeTitle">রিকোয়েস্ট লাইফসাইকেল — erikwang2013/encryption</title>
   <desc id="lifeDesc">একটি সুরক্ষিত মানের জীবনচক্র: ৩২ বাইটের মাস্টার কী সংগ্রহ, প্রতি অ্যালগরিদমের সাব-কী ডেরিভেশন, ইমপ্লিমেন্টেশন রেজিস্টার, র্যান্ডম IV দিয়ে এনক্রিপশন, ভার্সনযুক্ত ব্লব সংরক্ষণ, তারপর রিজলভ, যাচাই ও ডিক্রিপশন; সঙ্গে রোটেশন ও ব্যর্থতার ধরন।</desc>
 
@@ -27,7 +27,7 @@
     <line x1="60" y1="168" x2="225" y2="168" stroke="#E2E8F0"/>
     <text x="60" y="194" font-size="10.2" fill="#475569">env বা KMS থেকে ৩২ বাইটের কী,</text>
     <text x="60" y="212" font-size="8.5" fill="#475569">কখনও কাঁচা পাসওয়ার্ড নয়।</text>
-    <text x="60" y="236" font-size="10" fill="#334155" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">base64_decode($envKey)</text>
+    <text x="60" y="236" font-size="10" fill="#334155" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">base64_decode($envKey)</text>
   </g>
   <line x1="245" y1="185" x2="272" y2="185" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#lcArw)"/>
   <g>
@@ -38,7 +38,7 @@
     <line x1="298" y1="168" x2="463" y2="168" stroke="#E2E8F0"/>
     <text x="298" y="194" font-size="8.6" fill="#475569">প্রতি অ্যালগরিদমে একটি সাব-কী,</text>
     <text x="298" y="212" font-size="8.5" fill="#475569">ফলে কী কখনও পুনর্ব্যবহৃত হয় না।</text>
-    <text x="298" y="236" font-size="10" fill="#334155" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">dgn:derive:aes-gcm</text>
+    <text x="298" y="236" font-size="10" fill="#334155" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">dgn:derive:aes-gcm</text>
   </g>
   <line x1="483" y1="185" x2="510" y2="185" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#lcArw)"/>
   <g>
@@ -49,7 +49,7 @@
     <line x1="536" y1="168" x2="701" y2="168" stroke="#E2E8F0"/>
     <text x="536" y="194" font-size="10.3" fill="#475569">ইমপ্লিমেন্টেশন সংরক্ষিত হয়</text>
     <text x="536" y="212" font-size="9.2" fill="#475569">নিজের getIdentifier() দিয়ে।</text>
-    <text x="536" y="236" font-size="10" fill="#334155" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">$registry-&gt;register($cipher)</text>
+    <text x="536" y="236" font-size="10" fill="#334155" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">$registry-&gt;register($cipher)</text>
   </g>
   <line x1="721" y1="185" x2="748" y2="185" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#lcArw)"/>
   <g>
@@ -60,7 +60,7 @@
     <line x1="774" y1="168" x2="939" y2="168" stroke="#E2E8F0"/>
     <text x="774" y="194" font-size="9.5" fill="#475569">প্রতি কলে র্যান্ডম IV / nonce,</text>
     <text x="774" y="212" font-size="10.1" fill="#475569">AEAD ট্যাগ বা encrypt-then-MAC।</text>
-    <text x="774" y="236" font-size="10" fill="#334155" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">$manager-&gt;encrypt($data)</text>
+    <text x="774" y="236" font-size="10" fill="#334155" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">$manager-&gt;encrypt($data)</text>
   </g>
 
   <!-- wrap to read path -->
@@ -75,7 +75,7 @@
     <line x1="60" y1="372" x2="225" y2="372" stroke="#E2E8F0"/>
     <text x="60" y="398" font-size="11" fill="#475569">BLOB কলামে বাইনারি ব্লব,</text>
     <text x="60" y="416" font-size="11" fill="#475569">বা টেক্সটে রাখতে base64।</text>
-    <text x="60" y="440" font-size="10" fill="#334155" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">v1 | IV | tag | ciphertext</text>
+    <text x="60" y="440" font-size="10" fill="#334155" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">v1 | IV | tag | ciphertext</text>
   </g>
   <line x1="245" y1="389" x2="272" y2="389" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#lcArw)"/>
   <g>
@@ -98,7 +98,7 @@
     <text x="536" y="398" font-size="10.3" fill="#475569">প্রিফিক্স ও দৈর্ঘ্য যাচাই হয়</text>
     <text x="536" y="416" font-size="11" fill="#475569">ট্যাগ / MAC তুলনার আগে,</text>
     <text x="536" y="434" font-size="9.7" fill="#475569">কনস্ট্যান্ট-টাইমে।</text>
-    <text x="536" y="452" font-size="10" fill="#334155" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">hash_equals()</text>
+    <text x="536" y="452" font-size="10" fill="#334155" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">hash_equals()</text>
   </g>
   <line x1="721" y1="389" x2="748" y2="389" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#lcArw)"/>
   <g>

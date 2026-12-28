@@ -35,7 +35,17 @@ final class GuomiSm2Test extends TestCase
         $this->skipIfGmpLoaded();
         $this->expectException(EncryptionException::class);
         $this->expectExceptionMessage('SM2 requires ext-gmp.');
-        Sm2EncryptionService::decrypt(str_repeat('0', 192), str_repeat('1', 64));
+        Sm2EncryptionService::decrypt(str_repeat('0', 194), str_repeat('1', 64));
+    }
+
+    public function testEncryptRejectsEmptyPlaintext(): void
+    {
+        try {
+            Sm2EncryptionService::encrypt('', str_repeat('0', 128));
+            self::fail('encrypt() should reject an empty plaintext.');
+        } catch (EncryptionException $e) {
+            self::assertSame('SM2 plaintext must not be empty.', $e->getMessage());
+        }
     }
 
     public function testVendorPointMultiplyStaysReflectable(): void
@@ -131,7 +141,8 @@ final class GuomiSm2Test extends TestCase
     public function testDecryptRejectsMalformedCiphertext(): void
     {
         $privateKey = str_repeat('1', 64);
-        foreach (['', str_repeat('0', 190), str_repeat('0', 193), str_repeat('g', 192)] as $badCiphertext) {
+        // 192 hex = C1(128) + C3(64) with empty C2; 194 is the smallest valid length (1-byte plaintext).
+        foreach (['', str_repeat('0', 190), str_repeat('0', 192), str_repeat('0', 193), str_repeat('g', 194)] as $badCiphertext) {
             try {
                 Sm2EncryptionService::decrypt($badCiphertext, $privateKey);
                 self::fail('decrypt() should have rejected malformed ciphertext.');

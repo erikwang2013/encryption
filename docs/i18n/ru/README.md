@@ -508,9 +508,8 @@ encryption/
 │   ├── architecture-design.svg      встроена в «Обзор архитектуры»
 │   ├── functional-design.svg        встроена в «Функциональный дизайн»
 │   ├── lifecycle.svg                встроена в «Жизненный цикл запроса»
-│   ├── i18n/                        этот README ещё на 12 языках, в каждом —
+│   └── i18n/                        этот README ещё на 12 языках, в каждом —
 │   │                                локализованные копии диаграмм (+ labels/*.json)
-│   └── *.md                         архивные отчёты о ревью и тестировании
 ├── examples/plain-php/              рабочий пример интеграции на чистом PHP (bootstrap + демо)
 ├── scripts/i18n-build-svg.php       собирает docs/i18n/<lang>/*.svg из словарей подписей
 ├── .github/workflows/tests.yml      phpunit на PHP 8.0–8.4 в CI (gmp + sodium)

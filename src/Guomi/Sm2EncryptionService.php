@@ -39,6 +39,10 @@ final class Sm2EncryptionService
         if (strlen($publicKeyHex) !== 128 || !ctype_xdigit($publicKeyHex)) {
             throw new EncryptionException('Invalid SM2 public key.');
         }
+        // vendor doEncrypt() returns a C1-only blob (128 hex) with undefined variables for empty input.
+        if ($plaintext === '') {
+            throw new EncryptionException('SM2 plaintext must not be empty.');
+        }
         self::requireGmp();
 
         try {
@@ -57,7 +61,8 @@ final class Sm2EncryptionService
         if (strlen($privateKeyHex) !== 64 || !ctype_xdigit($privateKeyHex)) {
             throw new EncryptionException('Invalid SM2 private key.');
         }
-        if (strlen($ciphertextHex) < 192 || strlen($ciphertextHex) % 2 !== 0 || !ctype_xdigit($ciphertextHex)) {
+        // C1(128 hex) + C3(64 hex) + C2(>=2 hex for non-empty plaintext); 192 hex means empty C2.
+        if (strlen($ciphertextHex) < 194 || strlen($ciphertextHex) % 2 !== 0 || !ctype_xdigit($ciphertextHex)) {
             throw new EncryptionException('Invalid SM2 ciphertext.');
         }
         self::requireGmp();

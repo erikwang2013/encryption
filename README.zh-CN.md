@@ -296,7 +296,7 @@ composer require erikwang2013/encryption:^1.0
 
 | 标识 | 类 | 说明 |
 |------|-----|------|
-| `sm2` | `Sm2AsymmetricCipher` | 国密 SM2；密钥与密文为十六进制；需 `ext-gmp` |
+| `sm2` | `Sm2AsymmetricCipher` | 国密 SM2；密钥与密文为十六进制；需 `ext-gmp`；明文不能为空 |
 
 （亦可继续使用静态门面 `Sm2EncryptionService`，与 `Sm2AsymmetricCipher` 行为一致。）
 
@@ -506,9 +506,8 @@ encryption/
 │   ├── architecture-design.svg      「架构概览」章节引用
 │   ├── functional-design.svg        「功能设计」章节引用
 │   ├── lifecycle.svg                「请求生命周期」章节引用
-│   ├── i18n/                        本 README 的另外 12 种语言版本，
+│   └── i18n/                        本 README 的另外 12 种语言版本，
 │   │                                每种语言各带一份本地化设计图（含 labels/*.json）
-│   └── *.md                         评审 / 测试报告存档
 ├── examples/plain-php/              可直接运行的纯 PHP 接入示例（bootstrap + demo）
 ├── scripts/i18n-build-svg.php       由词条字典生成 docs/i18n/<lang>/*.svg
 ├── .github/workflows/tests.yml      CI：PHP 8.0–8.4 跑 phpunit（带 gmp + sodium）

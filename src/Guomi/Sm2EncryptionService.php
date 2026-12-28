@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace Erikwang2013\Encryption\Guomi;
 
+use CryptoSm\Exception\CryptoException;
+use CryptoSm\Exception\InvalidKeyException;
 use CryptoSm\SM2\Keypair;
 use CryptoSm\SM2\Sm2;
 use CryptoSm\SM2\Sm2CipherOptions;
@@ -30,23 +32,41 @@ final class Sm2EncryptionService
     }
 
     /**
-     * @param string $publicKeyHex 非压缩公钥 04|X|Y（128 位十六进制）等，与 crypto-sm 约定一致
+     * @param string $publicKeyHex 公钥 X|Y（128 位十六进制，无 04 前缀），与 crypto-sm 约定一致
      */
     public static function encrypt(string $plaintext, string $publicKeyHex, ?Sm2CipherOptions $options = null): string
     {
+        if (strlen($publicKeyHex) !== 128 || !ctype_xdigit($publicKeyHex)) {
+            throw new EncryptionException('Invalid SM2 public key.');
+        }
         self::requireGmp();
 
-        return Sm2::doEncrypt($plaintext, $publicKeyHex, $options);
+        try {
+            return Sm2::doEncrypt($plaintext, $publicKeyHex, $options);
+        } catch (InvalidKeyException | CryptoException $e) {
+            throw new EncryptionException($e->getMessage(), (int) $e->getCode(), $e);
+        }
     }
 
     /**
-     * @param string $ciphertextHex doEncrypt 返回的十六进制密文
+     * @param string $ciphertextHex doEncrypt 返回的十六进制密文（C1C3C2 或 C1C2C3）
+     * @param string $privateKeyHex 私钥 d（64 位十六进制）
      */
     public static function decrypt(string $ciphertextHex, string $privateKeyHex, ?Sm2CipherOptions $options = null): string
     {
+        if (strlen($privateKeyHex) !== 64 || !ctype_xdigit($privateKeyHex)) {
+            throw new EncryptionException('Invalid SM2 private key.');
+        }
+        if (strlen($ciphertextHex) < 192 || strlen($ciphertextHex) % 2 !== 0 || !ctype_xdigit($ciphertextHex)) {
+            throw new EncryptionException('Invalid SM2 ciphertext.');
+        }
         self::requireGmp();
 
-        return Sm2::doDecrypt($ciphertextHex, $privateKeyHex, $options);
+        try {
+            return Sm2::doDecrypt($ciphertextHex, $privateKeyHex, $options);
+        } catch (InvalidKeyException | CryptoException $e) {
+            throw new EncryptionException($e->getMessage(), (int) $e->getCode(), $e);
+        }
     }
 
     /**

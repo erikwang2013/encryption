@@ -38,6 +38,22 @@ final class Sm2AsymmetricCipherTest extends TestCase
         }
     }
 
+    public function testEncryptRejectsInvalidPublicKeyWithoutGmp(): void
+    {
+        $cipher = new Sm2AsymmetricCipher();
+        $this->expectException(EncryptionException::class);
+        $this->expectExceptionMessage('Invalid SM2 public key.');
+        $cipher->encrypt('plain', 'not-a-valid-public-key');
+    }
+
+    public function testDecryptRejectsInvalidCiphertextWithoutGmp(): void
+    {
+        $cipher = new Sm2AsymmetricCipher();
+        $this->expectException(EncryptionException::class);
+        $this->expectExceptionMessage('Invalid SM2 ciphertext.');
+        $cipher->decrypt('not-hex', str_repeat('1', 64));
+    }
+
     public function testRoundTripWhenGmpAvailable(): void
     {
         if (!extension_loaded('gmp')) {

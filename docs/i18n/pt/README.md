@@ -508,9 +508,8 @@ encryption/
 │   ├── architecture-design.svg      embutido em “Visão geral da arquitetura”
 │   ├── functional-design.svg        embutido em “Desenho funcional”
 │   ├── lifecycle.svg                embutido em “Ciclo de vida da requisição”
-│   ├── i18n/                        este README em 12 idiomas adicionais, cada um com
+│   └── i18n/                        este README em 12 idiomas adicionais, cada um com
 │   │                                cópias localizadas dos diagramas (+ labels/*.json)
-│   └── *.md                         relatórios de revisão / teste arquivados
 ├── examples/plain-php/              integração Vanilla PHP executável (bootstrap + demo)
 ├── scripts/i18n-build-svg.php       gera docs/i18n/<lang>/*.svg a partir dos dicionários de rótulos
 ├── .github/workflows/tests.yml      phpunit em PHP 8.0–8.4 na CI (gmp + sodium)

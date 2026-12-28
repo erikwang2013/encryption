@@ -298,7 +298,7 @@ composer require erikwang2013/encryption:^1.0
 
 | Identifier | Class | Notes |
 |------------|-------|--------|
-| `sm2` | `Sm2AsymmetricCipher` | SM2; keys and ciphertext as hex; requires `ext-gmp` |
+| `sm2` | `Sm2AsymmetricCipher` | SM2; keys and ciphertext as hex; requires `ext-gmp`; plaintext must be non-empty |
 
 You can also use the static facade `Sm2EncryptionService`; behavior matches `Sm2AsymmetricCipher`.
 
@@ -508,9 +508,8 @@ encryption/
 │   ├── architecture-design.svg      embedded in “Architecture overview”
 │   ├── functional-design.svg        embedded in “Functional design”
 │   ├── lifecycle.svg                embedded in “Request lifecycle”
-│   ├── i18n/                        this README in 12 more languages, each with
+│   └── i18n/                        this README in 12 more languages, each with
 │   │                                localised copies of the diagrams (+ labels/*.json)
-│   └── *.md                         archived review / test reports
 ├── examples/plain-php/              runnable vanilla-PHP integration (bootstrap + demo)
 ├── scripts/i18n-build-svg.php       builds docs/i18n/<lang>/*.svg from the label dictionaries
 ├── .github/workflows/tests.yml      phpunit on PHP 8.0–8.4 in CI (gmp + sodium)

@@ -131,10 +131,11 @@ printf("Done: %d nodes replaced, %d untranslated, %d too long.\n", $totalReplace
 exit(0);
 
 /**
- * 返回 [svg 内容, 替换数, 未翻译文本列表]。
+ * 返回 [svg 内容, 替换数, 未翻译文本列表, 缩字告警列表]。
  *
  * @param array<string, string> $map
- * @return array{0: string, 1: int, 2: list<string>}
+ * @param array<string, int|float> $pinnedSizes
+ * @return array{0: string, 1: int, 2: list<string>, 3: list<array{0: string, 1: float}>}
  */
 function localize(string $file, array $map, string $lang, array $pinnedSizes = []): array
 {

@@ -8,11 +8,8 @@ declare(strict_types=1);
 
 namespace Erikwang2013\Encryption\Asymmetric;
 
-use CryptoSm\Exception\CryptoException;
-use CryptoSm\Exception\InvalidKeyException;
 use CryptoSm\SM2\Sm2CipherOptions;
 use Erikwang2013\Encryption\Contract\AsymmetricCipherInterface;
-use Erikwang2013\Encryption\Exception\EncryptionException;
 use Erikwang2013\Encryption\Guomi\Sm2EncryptionService;
 
 /**
@@ -34,27 +31,11 @@ final class Sm2AsymmetricCipher implements AsymmetricCipherInterface
 
     public function encrypt(string $plaintext, string $publicKey): string
     {
-        try {
-            return Sm2EncryptionService::encrypt($plaintext, $publicKey, $this->cipherOptions);
-        } catch (EncryptionException $e) {
-            throw $e;
-        } catch (InvalidKeyException | CryptoException $e) {
-            throw new EncryptionException($e->getMessage(), (int) $e->getCode(), $e);
-        }
+        return Sm2EncryptionService::encrypt($plaintext, $publicKey, $this->cipherOptions);
     }
 
     public function decrypt(string $ciphertext, string $privateKey): string
     {
-        if (strlen($privateKey) !== 64 || !ctype_xdigit($privateKey)) {
-            throw new EncryptionException('Invalid SM2 private key.');
-        }
-
-        try {
-            return Sm2EncryptionService::decrypt($ciphertext, $privateKey, $this->cipherOptions);
-        } catch (EncryptionException $e) {
-            throw $e;
-        } catch (InvalidKeyException | CryptoException $e) {
-            throw new EncryptionException($e->getMessage(), (int) $e->getCode(), $e);
-        }
+        return Sm2EncryptionService::decrypt($ciphertext, $privateKey, $this->cipherOptions);
     }
 }

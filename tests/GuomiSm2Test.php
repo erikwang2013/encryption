@@ -8,7 +8,6 @@ declare(strict_types=1);
 
 namespace Erikwang2013\Encryption\Tests;
 
-use CryptoSm\Exception\CryptoException;
 use CryptoSm\SM2\Sm2;
 use Erikwang2013\Encryption\Exception\EncryptionException;
 use Erikwang2013\Encryption\Guomi\Sm2EncryptionService;
@@ -99,9 +98,46 @@ final class GuomiSm2Test extends TestCase
         try {
             $result = Sm2EncryptionService::decrypt($ct, $other->getPrivateKey());
             self::assertNotSame($plain, $result);
-        } catch (CryptoException $e) {
-            // vendor 库对 C3 校验失败抛 CryptoException，属于预期的失败路径。
+        } catch (EncryptionException $e) {
+            // vendor 库对 C3 校验失败抛 CryptoException，门面统一包装为 EncryptionException。
             self::assertStringContainsStringIgnoringCase('fail', $e->getMessage());
+        }
+    }
+
+    public function testEncryptRejectsMalformedPublicKey(): void
+    {
+        foreach (['', 'short', str_repeat('z', 128), str_repeat('0', 130)] as $badKey) {
+            try {
+                Sm2EncryptionService::encrypt('x', $badKey);
+                self::fail("encrypt() should have rejected public key '{$badKey}'.");
+            } catch (EncryptionException $e) {
+                self::assertSame('Invalid SM2 public key.', $e->getMessage());
+            }
+        }
+    }
+
+    public function testDecryptRejectsMalformedPrivateKey(): void
+    {
+        foreach (['', 'short', 'z' . str_repeat('0', 63)] as $badKey) {
+            try {
+                Sm2EncryptionService::decrypt(str_repeat('0', 192), $badKey);
+                self::fail("decrypt() should have rejected private key '{$badKey}'.");
+            } catch (EncryptionException $e) {
+                self::assertSame('Invalid SM2 private key.', $e->getMessage());
+            }
+        }
+    }
+
+    public function testDecryptRejectsMalformedCiphertext(): void
+    {
+        $privateKey = str_repeat('1', 64);
+        foreach (['', str_repeat('0', 190), str_repeat('0', 193), str_repeat('g', 192)] as $badCiphertext) {
+            try {
+                Sm2EncryptionService::decrypt($badCiphertext, $privateKey);
+                self::fail('decrypt() should have rejected malformed ciphertext.');
+            } catch (EncryptionException $e) {
+                self::assertSame('Invalid SM2 ciphertext.', $e->getMessage());
+            }
         }
     }
 }

@@ -61,12 +61,12 @@ PHP-এর ক্রিপ্টোগ্রাফি জগৎ বিচ্ছ�
 
 এই প্যাকেজ কোনো ওয়েব ফ্রেমওয়ার্কের উপর **নির্ভর করে না**। এটি কেবল ক্লাস ও অটোলোডিং নিয়ে একটি Composer লাইব্রেরি হিসেবে আসে। আপনার অ্যাপ্লিকেশনে `composer require erikwang2013/encryption` চালান; রাউটিং, কন্টেইনার বা কনফিগারেশনের কিছুই লাগে না।
 
-আপনার প্রয়োজন **PHP ≥ 8.0** এবং [প্রয়োজনীয়তা](#প্রয়োজনীয়তা) অংশে তালিকাভুক্ত এক্সটেনশন/নির্ভরতাগুলো। সেগুলো থাকলে নিচের ফ্রেমওয়ার্ক সংস্করণগুলো কাজ করে (প্রতিটি ফ্রেমওয়ার্কের নিজস্ব ক্রিপ্টো API-এর পাশাপাশি; প্রয়োজন অনুযায়ী `EncryptionManager` ইত্যাদি ইনজেক্ট করুন):
+আপনার প্রয়োজন **PHP ≥ 8.0** এবং [প্রয়োজনীয়তা](#প্রয়োজনীয়তা) অংশে তালিকাভুক্ত এক্সটেনশন/নির্ভরতাগুলো। সেগুলো থাকলে নিচের ফ্রেমওয়ার্ক সংস্করণগুলো কাজ করে (প্রতিটি ফ্রেমওয়ার্কের নিজস্ব ক্রিপ্টো API-এর পাশাপাশি; প্রয়োজন অনুযায়ী `EncryptionManager` ইত্যাদি ইনজেক্ট করুন): CI **PHP 8.0–8.6** (8.5 ও 8.6 সহ) জুড়ে সম্পূর্ণ টেস্ট স্যুট চালায়।
 
 | ফ্রেমওয়ার্ক | মন্তব্য |
 |-----------|--------|
 | **Laravel** 7 / 8 / 9 / 10 / 11 | **PHP 8.0+** রানটাইমে ইনস্টল করুন। কেবল PHP 7.x-এ চলতে থাকা Laravel 7 এই প্যাকেজের শর্ত পূরণ করে না—আগে PHP আপগ্রেড করুন। |
-| **ThinkPHP** 6 / 8 | অ্যাপের সাধারণ `composer.json`-এর `require`-এ প্যাকেজটি যোগ করুন। |
+| **ThinkPHP** 6 / 8 | অ্যাপের সাধারণ `composer.json`-এর `require`-এ প্যাকেজটি যোগ করুন। PHP 8.5/8.6-এ পরিষ্কার ThinkPHP 8 অ্যাপে যাচাই করা হয়েছে (`php think service:discover` এক্সিট কোড 0)। |
 | **Hyperf** 2 / 3 | সার্ভিসের `composer.json`-এ require করুন; Hyperf-এ যেমন করেন, তেমনি `config`-এ একটি সিঙ্গলটন বা একটি ফ্যাক্টরি রেজিস্টার করুন। |
 | **webman** 1 / 2 | প্রকল্পের রুটে `composer require`; ব্যবসায়িক ক্লাস বা `support` হেল্পার থেকে ব্যবহার করুন। |
 
@@ -103,12 +103,18 @@ function app_encryption_manager(): \Erikwang2013\Encryption\EncryptionManager
 {
     static $mgr = null;
     if ($mgr === null) {
-        $master = base64_decode(config('app.master_key'), true);
+        $raw = config('app.master_key');
+        $master = is_string($raw) ? base64_decode($raw, true) : false;
+        if ($master === false || strlen($master) !== 32) {
+            throw new \RuntimeException('Invalid 32-byte master key.');
+        }
         $mgr = EncryptionManagerFactory::fromMasterKey($master, 'aes-256-gcm');
     }
     return $mgr;
 }
 ```
+
+PHP 8.5/8.6-এ একটি পরিষ্কার ThinkPHP 8 অ্যাপে যাচাই করা হয়েছে: `composer require`-এর পরে `php think service:discover` এক্সিট কোড 0 দিয়ে শেষ হয় এবং `app_encryption_manager()` `EncryptionManager` রিজলভ করে। এই প্যাকেজ Composer অটোলোডে কোনো গ্লোবাল হেল্পার ফাংশন নিবন্ধন করে না, তাই ThinkPHP-এর `app()`, `env()`, `config()`, `event()` বা `base_path()` হেল্পারের সাথে সংঘর্ষ করে না।
 
 টেস্টে সহজে মক করার জন্য `app\service`-এর অধীনে `EncryptionService` সংজ্ঞায়িত করে কন্ট্রোলারে ইনজেক্টও করতে পারেন।
 
@@ -238,7 +244,7 @@ export ENCRYPTION_MASTER_KEY="$(php -r 'echo base64_encode(random_bytes(32)), PH
 
 | বিষয় | বিবরণ |
 |------|---------|
-| PHP | `^8.0` (উপরের ফ্রেমওয়ার্কগুলোর সাথে ব্যবহার করলে এই শর্তই প্রযোজ্য) |
+| PHP | `^8.0` (উপরের ফ্রেমওয়ার্কগুলোর সাথে ব্যবহার করলে এই শর্তই প্রযোজ্য; CI-তে PHP 8.0–8.6-এ পরীক্ষিত) |
 | এক্সটেনশন | `ext-openssl` (আবশ্যক) |
 | এক্সটেনশন | `ext-sodium` (ঐচ্ছিক, `sodium-xchacha20`-এর জন্য) |
 | এক্সটেনশন | `ext-gmp` (ঐচ্ছিক, **SM2** এনক্রিপশন/ডিক্রিপশন ও কী জেনারেশন) |
@@ -513,7 +519,7 @@ encryption/
 │   │                                ডায়াগ্রামের স্থানীয়কৃত অনুলিপি (+ labels/*.json)
 ├── examples/plain-php/              চালানো-যোগ্য ভ্যানিলা-PHP ইন্টিগ্রেশন (বুটস্ট্র্যাপ + ডেমো)
 ├── scripts/i18n-build-svg.php       লেবেল অভিধান থেকে docs/i18n/<lang>/*.svg তৈরি করে
-├── .github/workflows/tests.yml      CI-তে PHP 8.0–8.4-এ phpunit (gmp + sodium)
+├── .github/workflows/tests.yml      CI-তে PHP 8.0–8.6-এ phpunit (gmp + sodium)
 ├── composer.json                    psr-4 অটোলোড, PHP ^8.0, phpunit ডেভ ডিপেন্ডেন্সি
 ├── phpunit.xml.dist
 ├── SECURITY.md                      দুর্বলতা প্রকাশ নীতি
@@ -580,6 +586,8 @@ composer test
 ```
 
 এটি `./vendor/bin/phpunit tests/`-এর সমতুল্য। আপনি যদি `phpunit.xml` যোগ করেন, তবে `composer.json`-এর `test` স্ক্রিপ্টটি তার দিকে নির্দেশ করুন।
+
+বর্তমানে টেস্ট স্যুটে **267টি টেস্ট / 4635টি অ্যাসারশন** আছে (`ext-gmp` ও `ext-sodium` সক্রিয়, CI-র মতো) এবং এটি PHP 8.0–8.6 (PHP 8.5.6 ও PHP 8.6.1 সহ)-এ পাস করে। `ext-gmp` লোড থাকলে GMP-অনুপস্থিত আচরণ যাচাই করা 5টি টেস্ট স্কিপ হয়; `ext-gmp` না থাকলে GMP-প্রয়োজনীয় SM2 টেস্টগুলো স্কিপ হয় (মোট 9টি স্কিপ)।
 
 ---
 

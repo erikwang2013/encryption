@@ -61,12 +61,12 @@ PHP's cryptography landscape is fragmented: Laravel ships its own `Crypt`, Chine
 
 This package **does not depend** on any web framework. It ships as a Composer library with classes and autoloading only. In your application, run `composer require erikwang2013/encryption`; routing, container, and configuration are irrelevant.
 
-You need **PHP ≥ 8.0** and the extensions/dependencies listed under [Requirements](#requirements). With that, the following framework versions work (alongside each framework’s own crypto APIs; inject `EncryptionManager` etc. as needed):
+You need **PHP ≥ 8.0** and the extensions/dependencies listed under [Requirements](#requirements). CI runs the full test suite on **PHP 8.0 through 8.6** (including 8.5 and 8.6). With that, the following framework versions work (alongside each framework’s own crypto APIs; inject `EncryptionManager` etc. as needed):
 
 | Framework | Notes |
 |-----------|--------|
 | **Laravel** 7 / 8 / 9 / 10 / 11 | Install in a **PHP 8.0+** runtime. Only Laravel 7 still running on PHP 7.x falls short of this package’s constraint—upgrade PHP first. |
-| **ThinkPHP** 6 / 8 | Add the package to the app’s standard `composer.json` `require`. |
+| **ThinkPHP** 6 / 8 | Add the package to the app’s standard `composer.json` `require`. Verified on a clean ThinkPHP 8 app with PHP 8.5/8.6 (`php think service:discover` exits 0). |
 | **Hyperf** 2 / 3 | Require in the service’s `composer.json`; register a singleton in `config` or a factory as you usually do in Hyperf. |
 | **webman** 1 / 2 | `composer require` at the project root; use from business classes or `support` helpers. |
 
@@ -103,12 +103,18 @@ function app_encryption_manager(): \Erikwang2013\Encryption\EncryptionManager
 {
     static $mgr = null;
     if ($mgr === null) {
-        $master = base64_decode(config('app.master_key'), true);
+        $raw = config('app.master_key');
+        $master = is_string($raw) ? base64_decode($raw, true) : false;
+        if ($master === false || strlen($master) !== 32) {
+            throw new \RuntimeException('Invalid 32-byte master key.');
+        }
         $mgr = EncryptionManagerFactory::fromMasterKey($master, 'aes-256-gcm');
     }
     return $mgr;
 }
 ```
+
+Verified against a clean ThinkPHP 8 app on PHP 8.5/8.6: `composer require` completes with `php think service:discover` exiting 0, and `app_encryption_manager()` resolves `EncryptionManager`. The package registers no global helper functions in Composer autoload, so it cannot collide with ThinkPHP’s `app()`, `env()`, `config()`, `event()` or `base_path()` helpers.
 
 You can also define `EncryptionService` under `app\service` and inject it in controllers for easier mocking in tests.
 
@@ -238,7 +244,7 @@ Source: [`docs/lifecycle.svg`](./docs/lifecycle.svg)
 
 | Item | Details |
 |------|---------|
-| PHP | `^8.0` (when combined with frameworks above, this constraint wins) |
+| PHP | `^8.0` (tested on 8.0–8.6 in CI; when combined with frameworks above, this constraint wins) |
 | Extension | `ext-openssl` (required) |
 | Extension | `ext-sodium` (optional, for `sodium-xchacha20`) |
 | Extension | `ext-gmp` (optional, **SM2** encryption/decryption and key generation) |
@@ -513,7 +519,7 @@ encryption/
 │   │                                localised copies of the diagrams (+ labels/*.json)
 ├── examples/plain-php/              runnable vanilla-PHP integration (bootstrap + demo)
 ├── scripts/i18n-build-svg.php       builds docs/i18n/<lang>/*.svg from the label dictionaries
-├── .github/workflows/tests.yml      phpunit on PHP 8.0–8.4 in CI (gmp + sodium)
+├── .github/workflows/tests.yml      phpunit on PHP 8.0–8.6 in CI (gmp + sodium)
 ├── composer.json                    psr-4 autoload, PHP ^8.0, phpunit dev dependency
 ├── phpunit.xml.dist
 ├── SECURITY.md                      vulnerability disclosure policy
@@ -580,6 +586,8 @@ composer test
 ```
 
 Equivalent to `./vendor/bin/phpunit tests/`. If you add `phpunit.xml`, point the `test` script in `composer.json` at it.
+
+The suite currently has **267 tests / 4635 assertions** (with `ext-gmp` and `ext-sodium` enabled, as in CI) and passes on PHP 8.0–8.6, including PHP 8.5.6 and PHP 8.6.1. With `ext-gmp` loaded, 5 tests that assert the missing-GMP guard behavior are skipped; without `ext-gmp`, the GMP-requiring SM2 tests are skipped instead (9 skipped total).
 
 ---
 

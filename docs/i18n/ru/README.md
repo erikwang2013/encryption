@@ -61,12 +61,12 @@
 
 Этот пакет **не зависит** ни от какого веб-фреймворка. Он поставляется как Composer-библиотека, содержащая только классы и автозагрузку. В своём приложении выполните `composer require erikwang2013/encryption`; маршрутизация, контейнер и конфигурация здесь ни при чём.
 
-Вам потребуется **PHP ≥ 8.0** и расширения/зависимости, перечисленные в разделе [Требования](#требования). При их наличии работают следующие версии фреймворков (вместе с собственными криптографическими API этих фреймворков; внедряйте `EncryptionManager` и прочие менеджеры по необходимости):
+Вам потребуется **PHP ≥ 8.0** и расширения/зависимости, перечисленные в разделе [Требования](#требования). При их наличии работают следующие версии фреймворков (вместе с собственными криптографическими API этих фреймворков; внедряйте `EncryptionManager` и прочие менеджеры по необходимости): CI запускает полный набор тестов на **PHP 8.0–8.6** (включая 8.5 и 8.6).
 
 | Фреймворк | Примечания |
 |-----------|------------|
 | **Laravel** 7 / 8 / 9 / 10 / 11 | Устанавливайте в среде **PHP 8.0+**. Только Laravel 7, всё ещё работающий на PHP 7.x, не удовлетворяет ограничению этого пакета — сначала обновите PHP. |
-| **ThinkPHP** 6 / 8 | Добавьте пакет в стандартный раздел `require` файла `composer.json` приложения. |
+| **ThinkPHP** 6 / 8 | Добавьте пакет в стандартный раздел `require` файла `composer.json` приложения. Проверено на чистом приложении ThinkPHP 8 с PHP 8.5/8.6 (`php think service:discover` завершается с кодом 0). |
 | **Hyperf** 2 / 3 | Подключите в `composer.json` сервиса; зарегистрируйте синглтон в `config` или фабрику — так, как это обычно делается в Hyperf. |
 | **webman** 1 / 2 | `composer require` в корне проекта; используйте из бизнес-классов или хелперов в `support`. |
 
@@ -103,12 +103,18 @@ function app_encryption_manager(): \Erikwang2013\Encryption\EncryptionManager
 {
     static $mgr = null;
     if ($mgr === null) {
-        $master = base64_decode(config('app.master_key'), true);
+        $raw = config('app.master_key');
+        $master = is_string($raw) ? base64_decode($raw, true) : false;
+        if ($master === false || strlen($master) !== 32) {
+            throw new \RuntimeException('Invalid 32-byte master key.');
+        }
         $mgr = EncryptionManagerFactory::fromMasterKey($master, 'aes-256-gcm');
     }
     return $mgr;
 }
 ```
+
+Проверено на чистом приложении ThinkPHP 8 с PHP 8.5/8.6: после `composer require` команда `php think service:discover` завершается с кодом 0, а `app_encryption_manager()` возвращает `EncryptionManager`. Пакет не регистрирует глобальные функции-хелперы в автозагрузке Composer, поэтому не конфликтует с хелперами ThinkPHP `app()`, `env()`, `config()`, `event()` и `base_path()`.
 
 Можно также объявить `EncryptionService` в `app\service` и внедрять его в контроллеры — так проще подменять его в тестах.
 
@@ -238,7 +244,7 @@ export ENCRYPTION_MASTER_KEY="$(php -r 'echo base64_encode(random_bytes(32)), PH
 
 | Пункт | Подробности |
 |------|---------|
-| PHP | `^8.0` (в сочетании с перечисленными выше фреймворками приоритет у этого ограничения) |
+| PHP | `^8.0` (в сочетании с перечисленными выше фреймворками приоритет у этого ограничения; в CI проверяется на PHP 8.0–8.6) |
 | Расширение | `ext-openssl` (обязательно) |
 | Расширение | `ext-sodium` (необязательно, для `sodium-xchacha20`) |
 | Расширение | `ext-gmp` (необязательно, для шифрования и дешифрования **SM2** и генерации ключей) |
@@ -513,7 +519,7 @@ encryption/
 │   │                                локализованные копии диаграмм (+ labels/*.json)
 ├── examples/plain-php/              рабочий пример интеграции на чистом PHP (bootstrap + демо)
 ├── scripts/i18n-build-svg.php       собирает docs/i18n/<lang>/*.svg из словарей подписей
-├── .github/workflows/tests.yml      phpunit на PHP 8.0–8.4 в CI (gmp + sodium)
+├── .github/workflows/tests.yml      phpunit на PHP 8.0–8.6 в CI (gmp + sodium)
 ├── composer.json                    автозагрузка psr-4, PHP ^8.0, phpunit как dev-зависимость
 ├── phpunit.xml.dist
 ├── SECURITY.md                      политика раскрытия уязвимостей
@@ -580,6 +586,8 @@ composer test
 ```
 
 Эквивалентно `./vendor/bin/phpunit tests/`. Если вы добавите `phpunit.xml`, укажите на него скрипт `test` в `composer.json`.
+
+Сейчас в наборе **267 тестов / 4635 проверок** (при включённых `ext-gmp` и `ext-sodium`, как в CI); он проходит на PHP 8.0–8.6, включая PHP 8.5.6 и PHP 8.6.1. При загруженном `ext-gmp` пропускаются 5 тестов, проверяющих поведение при отсутствии GMP; без `ext-gmp` вместо них пропускаются тесты SM2, требующие GMP (всего 9 пропусков).
 
 ---
 

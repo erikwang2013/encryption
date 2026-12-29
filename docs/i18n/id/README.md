@@ -61,12 +61,12 @@ Lanskap kriptografi di PHP terpecah-pecah: Laravel membawa `Crypt` sendiri, algo
 
 Paket ini **tidak bergantung** pada framework web mana pun. Paket ini dikirim sebagai pustaka Composer yang hanya berisi kelas dan autoloading. Di aplikasi Anda, jalankan `composer require erikwang2013/encryption`; routing, container, dan konfigurasi tidak relevan.
 
-Anda memerlukan **PHP ≥ 8.0** dan ekstensi/dependensi yang tercantum pada bagian [Persyaratan](#persyaratan). Dengan itu, versi framework berikut dapat dipakai (berdampingan dengan API kripto bawaan masing-masing framework; suntikkan `EncryptionManager` dan sebagainya sesuai kebutuhan):
+Anda memerlukan **PHP ≥ 8.0** dan ekstensi/dependensi yang tercantum pada bagian [Persyaratan](#persyaratan). Dengan itu, versi framework berikut dapat dipakai (berdampingan dengan API kripto bawaan masing-masing framework; suntikkan `EncryptionManager` dan sebagainya sesuai kebutuhan): CI menjalankan seluruh suite pengujian pada **PHP 8.0–8.6** (termasuk 8.5 dan 8.6).
 
 | Framework | Catatan |
 |-----------|--------|
 | **Laravel** 7 / 8 / 9 / 10 / 11 | Pasang pada runtime **PHP 8.0+**. Hanya Laravel 7 yang masih berjalan di PHP 7.x yang tidak memenuhi batasan paket ini—tingkatkan PHP terlebih dahulu. |
-| **ThinkPHP** 6 / 8 | Tambahkan paket ini ke `require` di `composer.json` standar aplikasi. |
+| **ThinkPHP** 6 / 8 | Tambahkan paket ini ke `require` di `composer.json` standar aplikasi. Diverifikasi pada aplikasi ThinkPHP 8 yang bersih dengan PHP 8.5/8.6 (`php think service:discover` keluar dengan kode 0). |
 | **Hyperf** 2 / 3 | Tambahkan di `composer.json` layanan; daftarkan singleton di `config` atau factory seperti yang biasa Anda lakukan di Hyperf. |
 | **webman** 1 / 2 | `composer require` di akar proyek; gunakan dari kelas bisnis atau helper `support`. |
 
@@ -103,12 +103,18 @@ function app_encryption_manager(): \Erikwang2013\Encryption\EncryptionManager
 {
     static $mgr = null;
     if ($mgr === null) {
-        $master = base64_decode(config('app.master_key'), true);
+        $raw = config('app.master_key');
+        $master = is_string($raw) ? base64_decode($raw, true) : false;
+        if ($master === false || strlen($master) !== 32) {
+            throw new \RuntimeException('Invalid 32-byte master key.');
+        }
         $mgr = EncryptionManagerFactory::fromMasterKey($master, 'aes-256-gcm');
     }
     return $mgr;
 }
 ```
+
+Diverifikasi pada aplikasi ThinkPHP 8 yang bersih dengan PHP 8.5/8.6: setelah `composer require`, `php think service:discover` selesai dengan kode keluar 0 dan `app_encryption_manager()` menyelesaikan `EncryptionManager`. Paket ini tidak mendaftarkan fungsi helper global di autoload Composer, sehingga tidak bentrok dengan helper ThinkPHP `app()`, `env()`, `config()`, `event()` atau `base_path()`.
 
 Anda juga dapat mendefinisikan `EncryptionService` di bawah `app\service` dan menyuntikkannya ke controller agar lebih mudah di-mock saat pengujian.
 
@@ -238,7 +244,7 @@ Sumber: [`docs/lifecycle.svg`](./lifecycle.svg)
 
 | Item | Detail |
 |------|---------|
-| PHP | `^8.0` (bila dipadukan dengan framework di atas, batasan ini yang berlaku) |
+| PHP | `^8.0` (bila dipadukan dengan framework di atas, batasan ini yang berlaku; diuji di CI pada PHP 8.0–8.6) |
 | Ekstensi | `ext-openssl` (wajib) |
 | Ekstensi | `ext-sodium` (opsional, untuk `sodium-xchacha20`) |
 | Ekstensi | `ext-gmp` (opsional, enkripsi/dekripsi **SM2** dan pembangkitan kunci) |
@@ -513,7 +519,7 @@ encryption/
 │   │                                salinan diagram yang dilokalkan (+ labels/*.json)
 ├── examples/plain-php/              integrasi Vanilla PHP yang bisa dijalankan (bootstrap + demo)
 ├── scripts/i18n-build-svg.php       membangun docs/i18n/<lang>/*.svg dari kamus label
-├── .github/workflows/tests.yml      phpunit pada PHP 8.0–8.4 di CI (gmp + sodium)
+├── .github/workflows/tests.yml      phpunit pada PHP 8.0–8.6 di CI (gmp + sodium)
 ├── composer.json                    autoload psr-4, PHP ^8.0, dependensi dev phpunit
 ├── phpunit.xml.dist
 ├── SECURITY.md                      kebijakan pengungkapan kerentanan
@@ -580,6 +586,8 @@ composer test
 ```
 
 Setara dengan `./vendor/bin/phpunit tests/`. Jika Anda menambahkan `phpunit.xml`, arahkan skrip `test` di `composer.json` ke berkas tersebut.
+
+Suite saat ini berisi **267 tes / 4635 asersi** (dengan `ext-gmp` dan `ext-sodium` aktif, seperti di CI) dan lulus pada PHP 8.0–8.6, termasuk PHP 8.5.6 dan PHP 8.6.1. Saat `ext-gmp` dimuat, 5 tes yang memeriksa perilaku tanpa GMP dilewati; tanpa `ext-gmp`, tes SM2 yang membutuhkan GMP dilewati (total 9 dilewati).
 
 ---
 

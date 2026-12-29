@@ -17,15 +17,19 @@ final class OpenSslAes256CbcEncryptorTest extends TestCase
     {
         $key = random_bytes(OpenSslAes256CbcEncryptor::KEY_LEN);
         $e = new OpenSslAes256CbcEncryptor($key);
-        $parts = $this->splitBlob($e->encrypt('interop'));
+        $blob = $e->encrypt('interop');
+        self::assertSame('v2', substr($blob, 0, 2));
+        $parts = $this->splitBlob($blob);
 
         $macKey = hash_hmac('sha256', $key, 'dgn:enc:hmac', true);
-        self::assertTrue(hash_equals($parts['mac'], hash_hmac('sha256', $parts['iv'] . $parts['ct'], $macKey, true)));
+        $expected = hash_hmac('sha256', "AES-256-CBC\0" . $parts['iv'] . $parts['ct'], $macKey, true);
+        self::assertTrue(hash_equals($parts['mac'], $expected));
         self::assertSame('interop', openssl_decrypt($parts['ct'], 'aes-256-cbc', $key, OPENSSL_RAW_DATA, $parts['iv']));
     }
 
     public function testNativeOpensslCiphertextDecryptableByClass(): void
     {
+        // 旧版 v1 载荷（MAC 不含算法标签）仍可解密。
         $key = random_bytes(OpenSslAes256CbcEncryptor::KEY_LEN);
         $e = new OpenSslAes256CbcEncryptor($key);
         $iv = random_bytes(OpenSslAes256CbcEncryptor::IV_LEN);
@@ -63,11 +67,12 @@ final class OpenSslAes256CbcEncryptorTest extends TestCase
         $key = random_bytes(OpenSslAes256CbcEncryptor::KEY_LEN);
         $v2 = new OpenSslAes256CbcEncryptor($key, macDerivation: 'v2');
         $parts = $this->splitBlob($v2->encrypt('v2 payload'));
-        // 载荷前缀是密文格式版本，与派生方案无关：v2 派生方案下仍是 'v1'。
-        self::assertSame('v1', $parts['prefix']);
+        // 载荷前缀是密文格式版本，与派生方案无关：当前格式前缀为 v2。
+        self::assertSame('v2', $parts['prefix']);
         // v2 的 MAC 密钥用密文密钥作 HMAC key、标签作 message（默认 v1 相反）。
         $macKey = hash_hmac('sha256', 'dgn:enc:hmac', $key, true);
-        self::assertTrue(hash_equals($parts['mac'], hash_hmac('sha256', $parts['iv'] . $parts['ct'], $macKey, true)));
+        $expected = hash_hmac('sha256', "AES-256-CBC\0" . $parts['iv'] . $parts['ct'], $macKey, true);
+        self::assertTrue(hash_equals($parts['mac'], $expected));
         self::assertSame('v2 payload', $v2->decrypt($v2->encrypt('v2 payload')));
     }
 

@@ -75,4 +75,13 @@ final class Pbkdf2Sha256Test extends TestCase
     {
         self::assertSame('custom-pbkdf2', (new Pbkdf2Sha256(self::ITERATIONS, 'custom-pbkdf2'))->getIdentifier());
     }
+
+    public function testDefaultIterationsMatchOwaspRecommendation(): void
+    {
+        $prop = new \ReflectionProperty(Pbkdf2Sha256::class, 'iterations');
+        if (PHP_VERSION_ID < 80100) {
+            $prop->setAccessible(true); // PHP 8.0 必需，8.1+ 为 no-op
+        }
+        self::assertSame(600_000, $prop->getValue(new Pbkdf2Sha256()));
+    }
 }

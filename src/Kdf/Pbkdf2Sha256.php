@@ -12,12 +12,12 @@ use Erikwang2013\Encryption\Contract\PasswordBasedKdfInterface;
 use Erikwang2013\Encryption\Exception\EncryptionException;
 
 /**
- * PBKDF2-HMAC-SHA256，迭代次数可在构造时固定（默认参考 OWASP 建议量级，请按环境调整）。
+ * PBKDF2-HMAC-SHA256，迭代次数可在构造时固定（默认 600 000，参考 OWASP 建议量级，请按环境调整）。
  */
 final class Pbkdf2Sha256 implements PasswordBasedKdfInterface
 {
     public function __construct(
-        private int $iterations = 310_000,
+        private int $iterations = 600_000,
         private string $identifier = 'pbkdf2-sha256',
     ) {
         if ($this->iterations < 1) {

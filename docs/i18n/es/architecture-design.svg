@@ -144,7 +144,7 @@
     <text x="886" y="599.5">pbkdf2-sha256</text>
   </g>
   <g font-size="10.5" fill="#94A3B8" text-anchor="middle">
-    <text x="292" y="733">blob encrypt-then-MAC · v1 | IV | tag/MAC | ciphertext</text>
+    <text x="292" y="733">blob encrypt-then-MAC · v2 | IV | tag/MAC | ciphertext</text>
     <text x="490" y="588">requiere ext-gmp</text>
     <text x="490" y="604" font-size="9.4">claves y texto cifrado en hex</text>
     <text x="688" y="622" font-size="8.5">resumen de 32 bytes</text>

@@ -26,4 +26,9 @@ final class KeyDerivationRegistry extends AbstractRegistry
     {
         return 'KDF';
     }
+
+    protected function itemType(): string
+    {
+        return KeyDerivationInterface::class;
+    }
 }

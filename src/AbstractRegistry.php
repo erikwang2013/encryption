@@ -43,6 +43,10 @@ abstract class AbstractRegistry
      */
     public function register(object $item): static
     {
+        $type = $this->itemType();
+        if (!$item instanceof $type) {
+            throw new EncryptionException(sprintf('%s must implement %s.', $this->itemName(), $type));
+        }
         $id = $item->getIdentifier();
         if ($id === '') {
             throw new EncryptionException(sprintf('%s identifier must not be empty.', $this->itemName()));
@@ -84,6 +88,13 @@ abstract class AbstractRegistry
      * 注册表条目名称（用于错误消息），如 'Encryptor'。
      */
     abstract protected function itemName(): string;
+
+    /**
+     * 注册表承载的契约接口（FQCN），用于注册时的运行时类型校验。
+     *
+     * @return class-string
+     */
+    abstract protected function itemType(): string;
 
     /**
      * 未知条目错误消息中的小写形式；全大写缩写（如 'KDF'）需覆写。

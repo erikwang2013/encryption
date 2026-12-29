@@ -9,23 +9,19 @@ declare(strict_types=1);
 namespace Erikwang2013\Encryption;
 
 use Erikwang2013\Encryption\Contract\EncryptorInterface;
-use Erikwang2013\Encryption\Exception\EncryptionException;
 
 /**
  * 门面：绑定默认算法，统一加解密入口；底层从注册表解析。
+ *
+ * @extends AbstractManager<EncryptorInterface, EncryptorRegistry>
  */
-final class EncryptionManager
+final class EncryptionManager extends AbstractManager
 {
     public function __construct(
         private EncryptorRegistry $registry,
-        private string $defaultIdentifier,
+        string $defaultIdentifier,
     ) {
-        if (!$registry->has($defaultIdentifier)) {
-            throw new EncryptionException(sprintf(
-                'Default encryptor "%s" is not registered.',
-                $defaultIdentifier
-            ));
-        }
+        parent::__construct($defaultIdentifier);
     }
 
     public function defaultEncryptor(): EncryptorInterface
@@ -52,16 +48,13 @@ final class EncryptionManager
         return $this->registry;
     }
 
-    public function getDefaultIdentifier(): string
+    protected function defaultLabel(): string
     {
-        return $this->defaultIdentifier;
+        return 'encryptor';
     }
 
-    public function setDefaultIdentifier(string $identifier): void
+    protected function itemLabel(): string
     {
-        if (!$this->registry->has($identifier)) {
-            throw new EncryptionException(sprintf('Encryptor "%s" is not registered.', $identifier));
-        }
-        $this->defaultIdentifier = $identifier;
+        return 'Encryptor';
     }
 }

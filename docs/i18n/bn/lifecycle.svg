@@ -75,7 +75,7 @@
     <line x1="60" y1="372" x2="225" y2="372" stroke="#E2E8F0"/>
     <text x="60" y="398" font-size="11" fill="#475569">BLOB কলামে বাইনারি ব্লব,</text>
     <text x="60" y="416" font-size="11" fill="#475569">বা টেক্সটে রাখতে base64।</text>
-    <text x="60" y="440" font-size="10" fill="#334155" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">v1 | IV | tag | ciphertext</text>
+    <text x="60" y="440" font-size="10" fill="#334155" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">v2 | IV | tag | ciphertext</text>
   </g>
   <line x1="245" y1="389" x2="272" y2="389" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#lcArw)"/>
   <g>
@@ -116,7 +116,7 @@
   <text x="40" y="492" font-size="11" fill="#94A3B8" letter-spacing="1">রক্ষণাবেক্ষণ ও ব্যর্থতার ধরন</text>
   <rect x="40" y="504" width="440" height="112" rx="14" fill="#FFF7ED" stroke="#FDBA74"/>
   <text x="60" y="532" font-size="13.5" font-weight="700" fill="#9A3412">রোটেশন ও মাইগ্রেশন</text>
-  <circle cx="66" cy="554" r="2.5" fill="#F59E0B"/><text x="78" y="558" font-size="9.8" fill="#7C2D12">প্রতিটি রেকর্ডের পাশে আইডেন্টিফায়ার (ও v1 প্রিফিক্স) রাখুন</text>
+  <circle cx="66" cy="554" r="2.5" fill="#F59E0B"/><text x="78" y="558" font-size="9.8" fill="#7C2D12">প্রতিটি রেকর্ডের পাশে আইডেন্টিফায়ার (ও v2 প্রিফিক্স) রাখুন</text>
   <circle cx="66" cy="573" r="2.5" fill="#F59E0B"/><text x="78" y="577" font-size="9.6" fill="#7C2D12">পুরনো কী দিয়ে ডিক্রিপ্ট, নতুন কী দিয়ে পুনরায় এনক্রিপ্ট</text>
   <circle cx="66" cy="592" r="2.5" fill="#F59E0B"/><text x="78" y="596" font-size="11" fill="#7C2D12">setDefaultIdentifier() ডিফল্ট বদলায়, কল সাইট অপরিবর্তিত</text>
 

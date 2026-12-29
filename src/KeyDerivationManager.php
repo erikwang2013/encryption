@@ -9,20 +9,19 @@ declare(strict_types=1);
 namespace Erikwang2013\Encryption;
 
 use Erikwang2013\Encryption\Contract\KeyDerivationInterface;
-use Erikwang2013\Encryption\Exception\EncryptionException;
 
 /**
  * HKDF 类密钥派生门面。
+ *
+ * @extends AbstractManager<KeyDerivationInterface, KeyDerivationRegistry>
  */
-final class KeyDerivationManager
+final class KeyDerivationManager extends AbstractManager
 {
     public function __construct(
         private KeyDerivationRegistry $registry,
-        private string $defaultIdentifier,
+        string $defaultIdentifier,
     ) {
-        if (!$registry->has($defaultIdentifier)) {
-            throw new EncryptionException(sprintf('Default KDF "%s" is not registered.', $defaultIdentifier));
-        }
+        parent::__construct($defaultIdentifier);
     }
 
     public function defaultKdf(): KeyDerivationInterface
@@ -42,16 +41,13 @@ final class KeyDerivationManager
         return $this->registry;
     }
 
-    public function getDefaultIdentifier(): string
+    protected function defaultLabel(): string
     {
-        return $this->defaultIdentifier;
+        return 'KDF';
     }
 
-    public function setDefaultIdentifier(string $identifier): void
+    protected function itemLabel(): string
     {
-        if (!$this->registry->has($identifier)) {
-            throw new EncryptionException(sprintf('KDF "%s" is not registered.', $identifier));
-        }
-        $this->defaultIdentifier = $identifier;
+        return 'KDF';
     }
 }

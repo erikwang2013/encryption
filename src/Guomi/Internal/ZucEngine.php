@@ -28,8 +28,6 @@ final class ZucEngine
 
     private int $r2 = 0;
 
-    private bool $initialized = false;
-
     private bool $isFirst = true;
 
     /** @var list<int> */
@@ -98,14 +96,10 @@ final class ZucEngine
         for ($n = 32; $n > 0; $n--) {
             $this->step(true); // 初始化模式：反馈加 (w>>1)
         }
-        $this->initialized = true;
     }
 
     public function nextKey(): int
     {
-        if (!$this->initialized) {
-            throw new \RuntimeException('ZUC not initialized.');
-        }
         if ($this->isFirst) {
             $this->step(false); // 按规范丢弃第一个密钥字
             $this->isFirst = false;
@@ -124,9 +118,6 @@ final class ZucEngine
      */
     public function keystream(int $length): string
     {
-        if (!$this->initialized) {
-            throw new \RuntimeException('ZUC not initialized.');
-        }
         if ($length < 0) {
             throw new \InvalidArgumentException('ZUC keystream length must not be negative.');
         }

@@ -144,7 +144,7 @@
     <text x="886" y="599.5">pbkdf2-sha256</text>
   </g>
   <g font-size="10.5" fill="#94A3B8" text-anchor="middle">
-    <text x="292" y="733" font-size="10.2">encrypt-then-MAC ブロブ · v1 | IV | tag/MAC | ciphertext</text>
+    <text x="292" y="733" font-size="10.2">encrypt-then-MAC ブロブ · v2 | IV | tag/MAC | ciphertext</text>
     <text x="490" y="588">ext-gmp が必要</text>
     <text x="490" y="604">鍵と暗号文は 16 進文字列</text>
     <text x="688" y="622" font-size="10.1">出力は 32 バイト</text>

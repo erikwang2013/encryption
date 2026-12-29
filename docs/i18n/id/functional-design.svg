@@ -90,7 +90,7 @@
   <text x="435" y="411.5" font-size="11" fill="#92400E" text-anchor="middle" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">pbkdf2-sha256</text>
   <text x="382" y="444" font-size="9.5" fill="#475569">Meregangkan kata sandi manusia dengan</text>
   <text x="382" y="458" font-size="11" fill="#475569">salt acak dan jumlah iterasi tetap</text>
-  <text x="382" y="472" font-size="11" fill="#475569">(konstruktor, default 310 000).</text>
+  <text x="382" y="472" font-size="11" fill="#475569">(konstruktor, default 600 000).</text>
   <text x="382" y="498" font-size="10" fill="#B45309">Salt tidak boleh kosong; jika kosong → error.</text>
   <text x="382" y="512" font-size="9.9" fill="#475569">Untuk menyimpan sandi, utamakan Argon2.</text>
 
@@ -120,7 +120,7 @@
   <text x="60" y="566" font-size="13.5" font-weight="700" fill="#0F172A">Prinsip desain</text>
   <circle cx="66" cy="588" r="2.5" fill="#6366F1"/><text x="78" y="592" font-size="11" fill="#475569">Satu kontrak per kemampuan</text>
   <circle cx="66" cy="607" r="2.5" fill="#6366F1"/><text x="78" y="611" font-size="11" fill="#475569">Registri memilih per identifier</text>
-  <circle cx="66" cy="626" r="2.5" fill="#6366F1"/><text x="78" y="630" font-size="11" fill="#475569">Prefiks payload berversi (v1)</text>
+  <circle cx="66" cy="626" r="2.5" fill="#6366F1"/><text x="78" y="630" font-size="11" fill="#475569">Prefiks payload berversi (v2)</text>
   <circle cx="66" cy="645" r="2.5" fill="#6366F1"/><text x="78" y="649" font-size="8.5" fill="#475569">Tanpa ketergantungan framework</text>
 
   <rect x="362" y="536" width="276" height="140" rx="14" fill="#FFFFFF" stroke="#CBD5E1"/>

@@ -168,7 +168,7 @@ Catatan untuk proyek PHP murni: bagian yang mahal adalah factory-nya (ia menurun
 
 ## Mulai cepat
 
-1. Di akar proyek Anda: `composer require erikwang2013/encryption:^1.0` (atau batasan versi yang Anda terbitkan).
+1. Di akar proyek Anda: `composer require erikwang2013/encryption:^2.0` (atau batasan versi yang Anda terbitkan).
 2. Pastikan `php -v` menunjukkan **8.0+** dan `openssl` aktif; untuk `sodium-xchacha20` atau SM2, pasang ekstensi `sodium` dan/atau `gmp` sesuai kebutuhan.
 3. `use Erikwang2013\Encryption\...` lalu pilih `EncryptionManager`, hashing, KDF, dan sebagainya seperti dijelaskan pada bagian [Penggunaan](#penggunaan).
 
@@ -213,14 +213,14 @@ Sumber: [`docs/functional-design.svg`](./functional-design.svg)
 | Asimetris | `sm2` | Material kunci publik/privat per pemanggilan (hex), memerlukan `ext-gmp` |
 | Hashing | `sha256`, `sm3` | Digest satu arah untuk penandatanganan dan pemeriksaan integritas |
 | Derivasi kunci (IKM) | `hkdf-sha256` | Memperluas material kunci berentropi tinggi menjadi subkunci sesuai tujuan |
-| KDF berbasis kata sandi | `pbkdf2-sha256` | Meregangkan kata sandi manusia (salt acak, 310 000 iterasi secara default) |
+| KDF berbasis kata sandi | `pbkdf2-sha256` | Meregangkan kata sandi manusia (salt acak, 600 000 iterasi secara default) |
 | Guomi | SM2 / SM3 / SM4 / ZUC | Algoritma nasional melalui kontrak yang sama; SM1 / SM7 / SM9 memicu `UnsupportedNationalAlgorithmException` |
 
 ---
 
 ## Siklus hidup permintaan
 
-Bootstrap terjadi sekali per proses; enkripsi dan dekripsi adalah jalur kritis yang dieksekusi pada setiap permintaan. Setiap payload membawa prefiks versi (`v1`), sehingga ciphertext yang ditulis hari ini tetap dapat dibaca setelah rotasi kunci.
+Bootstrap terjadi sekali per proses; enkripsi dan dekripsi adalah jalur kritis yang dieksekusi pada setiap permintaan. Setiap payload membawa prefiks versi (`v2`), sehingga ciphertext yang ditulis hari ini tetap dapat dibaca setelah rotasi kunci.
 
 ![Siklus hidup permintaan: siapkan kunci utama 32 byte, turunkan subkunci, daftarkan implementasi, enkripsi dengan IV acak, simpan blob berversi, lalu pilih, verifikasi dan dekripsi — ditambah rotasi dan mode kegagalan](./lifecycle.svg)
 
@@ -229,7 +229,7 @@ Sumber: [`docs/lifecycle.svg`](./lifecycle.svg)
 1. **Penyediaan** — kunci utama 32 byte dari `.env` atau KMS; factory menolak panjang lain.
 2. **Derivasi dan registrasi** — `EncryptionManagerFactory::fromMasterKey()` menurunkan satu subkunci per algoritma dengan HMAC-SHA256 (label info yang berbeda untuk masing-masing) lalu mendaftarkan semua encryptor sekaligus.
 3. **Enkripsi** — `$manager->encrypt($data, 'aes-256-gcm')`; IV/nonce acak dibangkitkan pada setiap pemanggilan dan tag atau MAC dihitung atas ciphertext.
-4. **Penyimpanan** — blob biner `v1 | IV | tag/MAC | ciphertext` dimasukkan ke kolom `BLOB`, atau di-`base64_encode` untuk penyimpanan teks.
+4. **Penyimpanan** — blob biner `v2 | IV | tag/MAC | ciphertext` dimasukkan ke kolom `BLOB`, atau di-`base64_encode` untuk penyimpanan teks.
 5. **Dekripsi** — identifier yang tersimpan memilih implementasi, prefiks dan panjang diperiksa, tag/MAC dibandingkan dalam waktu konstan, dan hanya setelah itu plaintext dikembalikan. Kegagalan apa pun memicu `EncryptionException`.
 
 ---
@@ -244,7 +244,7 @@ Sumber: [`docs/lifecycle.svg`](./lifecycle.svg)
 | Ekstensi | `ext-gmp` (opsional, enkripsi/dekripsi **SM2** dan pembangkitan kunci) |
 | Composer | `pohoc/crypto-sm` (dependensi; wrapper SM2/SM3/SM4) |
 
-SM3 dan SM4-CBC memakai implementasi native OpenSSL selama OpenSSL yang ditautkan menyediakan `sm3` / `sm4-cbc` (OpenSSL 1.1.1+). Jika tidak, keduanya jatuh ke implementasi PHP murni di `pohoc/crypto-sm` — keluarannya identik byte per byte, tetapi jauh lebih lambat: fallback SM3 bersifat kuadratik dalam memori (~490 MB dan ~85 s untuk satu digest 1 MiB, dibandingkan ~4 MB pada ~60 MB/s secara native). CI menjalankan suite pada kedua jalur.
+SM3 memakai implementasi native `sm3` OpenSSL selama OpenSSL yang ditautkan menyediakannya (OpenSSL 1.1.1+); jika tidak, ia jatuh ke implementasi PHP murni di `pohoc/crypto-sm` — keluarannya identik byte per byte, tetapi jauh lebih lambat (kuadratik dalam memori: ~490 MB dan ~85 s untuk satu digest 1 MiB, dibandingkan ~4 MB pada ~60 MB/s secara native). SM4-CBC memerlukan cipher `sm4-cbc` OpenSSL (OpenSSL 1.1.1+); tidak ada fallback PHP murni.
 
 ## Instalasi
 
@@ -275,7 +275,7 @@ composer update erikwang2013/encryption
 ### Dari Git / Packagist (setelah rilis)
 
 ```bash
-composer require erikwang2013/encryption:^1.0
+composer require erikwang2013/encryption:^2.0
 ```
 
 (Dorong repositori ke remote Git dan sumber Composer yang dapat diakses, atau terbitkan di Packagist.)
@@ -402,7 +402,7 @@ $subKey = $hkdf->derive($ikm32, $salt, 32, 'app:v1');
 $kdfMgr = new KeyDerivationManager(new KeyDerivationRegistry($hkdf), 'hkdf-sha256');
 
 // Derive from user password (for password storage prefer password_hash / Argon2, etc.)
-$pbkdf2 = new Pbkdf2Sha256(iterations: 310_000);
+$pbkdf2 = new Pbkdf2Sha256(iterations: 600_000);
 $derived = $pbkdf2->deriveFromPassword('user password', random_bytes(16), 32);
 
 $pwdMgr = new PasswordBasedKdfManager(new PasswordBasedKdfRegistry($pbkdf2), 'pbkdf2-sha256');
@@ -421,11 +421,11 @@ use Erikwang2013\Encryption\Guomi\ZucEncryptor;
 $sm3 = new Sm3Hasher();
 $bin = $sm3->digest('data');
 
-$key16 = random_bytes(16);
-$sm4 = new Sm4CbcEncryptor($key16);
+$sm4Key = random_bytes(16);
+$sm4 = new Sm4CbcEncryptor($sm4Key);
 $blob = $sm4->encrypt('plaintext');
 
-$zuc = new ZucEncryptor($key16);
+$zuc = new ZucEncryptor(random_bytes(16));
 $blob2 = $zuc->encrypt('plaintext');
 
 // SM2: see asymmetric example above or Sm2EncryptionService
@@ -457,9 +457,9 @@ $v1 = EncryptionManagerFactory::fromMasterKey($master);                       //
 $v2 = EncryptionManagerFactory::fromMasterKey($master, 'aes-256-gcm', 'v2');  // corrected HMAC order
 ```
 
-Setiap enkriptor berbasis MAC menerima sakelar yang sama sebagai argumen opsional terakhir — `new Sm4CbcEncryptor($key16, macDerivation: 'v2')`. Nama skema yang tidak dikenal melempar `EncryptionException` alih-alih diam-diam kembali ke v1.
+Setiap enkriptor berbasis MAC menerima sakelar yang sama sebagai argumen opsional terakhir — `new Sm4CbcEncryptor($sm4Key, macDerivation: 'v2')`. Nama skema yang tidak dikenal melempar `EncryptionException` alih-alih diam-diam kembali ke v1.
 
-**Migrasi.** v1 dan v2 menurunkan subkunci dan kunci MAC yang *berbeda*, jadi keduanya tidak dapat dipertukarkan: manager v2 tidak dapat mendekripsi ciphertext v1 dan manager v1 tidak dapat mendekripsi ciphertext v2 (kegagalan MAC / autentikasi). Tidak ada penanda skema pada data yang dikirim — keduanya menulis prefiks payload `v1` yang sama — sehingga selama migrasi, pembacaan dengan skema yang salah tidak dapat dibedakan dari ciphertext yang dirusak: keduanya muncul sebagai kegagalan MAC. Catat di log skema yang dipakai untuk setiap pembacaan selama migrasi, dan anggap kegagalan semacam itu sebagai ketidakcocokan skema sebelum menduga adanya korupsi. Bangun kedua manager dari kunci master yang sama lalu baca dulu, tulis kemudian:
+**Migrasi.** v1 dan v2 menurunkan subkunci dan kunci MAC yang *berbeda*, jadi keduanya tidak dapat dipertukarkan: manager v2 tidak dapat mendekripsi ciphertext v1 dan manager v1 tidak dapat mendekripsi ciphertext v2 (kegagalan MAC / autentikasi). Tidak ada penanda skema pada data yang dikirim — keduanya menulis prefiks payload `v2` yang sama — sehingga selama migrasi, pembacaan dengan skema yang salah tidak dapat dibedakan dari ciphertext yang dirusak: keduanya muncul sebagai kegagalan MAC. Catat di log skema yang dipakai untuk setiap pembacaan selama migrasi, dan anggap kegagalan semacam itu sebagai ketidakcocokan skema sebelum menduga adanya korupsi. Bangun kedua manager dari kunci master yang sama lalu baca dulu, tulis kemudian:
 
 ```php
 $v1 = EncryptionManagerFactory::fromMasterKey($master);                       // read legacy data
@@ -470,7 +470,7 @@ $blob  = $v2->encrypt($plain, 'aes-256-cbc-hmac');                            //
 
 Enkripsi ulang data yang tersimpan (termasuk sesi dan token) dan pensiunkan manager v1 begitu tidak ada lagi ciphertext v1. Kunci master sendiri tidak berubah: mengganti skema derivasi bukanlah rotasi kunci.
 
-**Tidak terkait dengan prefiks payload.** `v1` pada struktur payload `v1 | IV | MAC | ciphertext` adalah versi *format ciphertext*, bukan skema derivasi ini — prefiks tetap `v1` pada v2, dan blob lama mempertahankan miliknya. Jangan mengganti namanya.
+**Tidak terkait dengan prefiks payload.** `v2` pada struktur payload `v2 | IV | MAC | ciphertext` adalah versi *format ciphertext* (MAC-nya juga mencakup nama algoritma), bukan skema derivasi ini — kedua skema derivasi menulis payload `v2`, dan blob lama `v1` tetap dapat dibaca. Jangan mengganti nama prefiksnya.
 
 ---
 
@@ -495,6 +495,7 @@ encryption/
 │   ├── Exception/                   EncryptionException,
 │   │                                UnsupportedNationalAlgorithmException
 │   ├── AbstractRegistry.php         penyimpan identifier → implementasi, dipakai semua registri
+│   ├── AbstractManager.php          shared manager base: registry + default identifier
 │   ├── EncryptorRegistry.php        AsymmetricCipherRegistry.php, HasherRegistry.php,
 │   │                                KeyDerivationRegistry.php, PasswordBasedKdfRegistry.php
 │   ├── EncryptionManager.php        AsymmetricCryptoManager.php, HashingManager.php,
@@ -563,7 +564,9 @@ API Laravel menyasar serialisasi framework dan cookie; pustaka ini menyasar **ID
 2. **Algoritma**: utamakan **AES-256-GCM** atau **Sodium** untuk sistem baru; gunakan **SM3/SM4/ZUC/SM2** bila diwajibkan; **HKDF** untuk pemekaran subkunci; untuk peregangan kata sandi dengan **PBKDF2**, gunakan jumlah iterasi yang memadai dan salt acak.
 3. **Transportasi**: tetap gunakan TLS saat data dikirim; pustaka ini menangani kripto tingkat field dan digest.
 4. **Migrasi**: catat `identifier` untuk setiap versi algoritma agar data lama dapat didekripsi dan dienkripsi ulang.
-5. **Menemukan kerentanan?** Laporkan secara privat — lihat [`SECURITY.md`](../../../SECURITY.md).
+5. **Pemisahan kunci**: turunkan kunci terpisah untuk setiap algoritma (factory sudah melakukannya); jangan pernah memberikan satu kunci mentah yang sama ke dua enkriptor. Payload `v1` lama tidak terikat pada algoritma — enkripsi ulang untuk mendapatkan ikatan `v2`.
+6. **Side channel SM2**: dekripsi SM2 memakai perkalian titik double-and-add yang tidak konstan waktu dari `pohoc/crypto-sm`; untuk jaminan tinggi atau host bersama, utamakan HSM atau implementasi SM2 yang diaudit.
+7. **Menemukan kerentanan?** Laporkan secara privat — lihat [`SECURITY.md`](../../../SECURITY.md).
 
 ---
 

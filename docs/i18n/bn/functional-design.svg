@@ -56,7 +56,7 @@
   <text x="734" y="191.5" font-size="11" fill="#155E75" text-anchor="middle" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">sha256</text>
   <rect x="772" y="176" width="40" height="23" rx="11" fill="#ECFEFF" stroke="#67E8F9"/>
   <text x="792" y="191.5" font-size="11" fill="#155E75" text-anchor="middle" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">sm3</text>
-  <text x="704" y="224" font-size="9.8" fill="#475569">একমুখী ডাইজেস্ট, কী মেটেরিয়াল নেই,</text>
+  <text x="704" y="224" font-size="9.7" fill="#475569">একমুখী ডাইজেস্ট, কী মেটেরিয়াল নেই,</text>
   <text x="704" y="238" font-size="10.9" fill="#475569">দুটি অ্যালগরিদমেই আউটপুট ৩২ বাইট।</text>
   <text x="704" y="252" font-size="10.6" fill="#475569">digest() দেয় বাইনারি, digestHex() টেক্সট।</text>
   <text x="704" y="278" font-size="9.6" fill="#475569">API সাইনিং ও ইন্টিগ্রিটি যাচাইয়ে ব্যবহৃত</text>
@@ -90,7 +90,7 @@
   <text x="435" y="411.5" font-size="11" fill="#92400E" text-anchor="middle" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">pbkdf2-sha256</text>
   <text x="382" y="444" font-size="10.6" fill="#475569">মানুষের পাসওয়ার্ড প্রসারিত করে</text>
   <text x="382" y="458" font-size="10" fill="#475569">র্যান্ডম সল্ট ও নির্দিষ্ট ইটারেশন সংখ্যা</text>
-  <text x="382" y="472" font-size="10.7" fill="#475569">(কনস্ট্রাক্টরে, ডিফল্টে ৩১০ ০০০)।</text>
+  <text x="382" y="472" font-size="10.7" fill="#475569">(কনস্ট্রাক্টরে, ডিফল্টে ৬০০ ০০০)।</text>
   <text x="382" y="498" font-size="11" fill="#B45309">সল্ট খালি চলবে না; নয়তো এক্সেপশন।</text>
   <text x="382" y="512" font-size="8.7" fill="#475569">পাসওয়ার্ড সংরক্ষণে Argon2 অগ্রাধিকার দিন।</text>
 
@@ -120,7 +120,7 @@
   <text x="60" y="566" font-size="13.5" font-weight="700" fill="#0F172A">ডিজাইন নীতি</text>
   <circle cx="66" cy="588" r="2.5" fill="#6366F1"/><text x="78" y="592" font-size="9" fill="#475569">প্রতি সক্ষমতায় একটি কন্ট্রাক্ট</text>
   <circle cx="66" cy="607" r="2.5" fill="#6366F1"/><text x="78" y="611" font-size="8.9" fill="#475569">আইডেন্টিফায়ার দিয়ে রেজিস্ট্রি রিজলভ</text>
-  <circle cx="66" cy="626" r="2.5" fill="#6366F1"/><text x="78" y="630" font-size="11" fill="#475569">পেলোড প্রিফিক্সে ভার্সন (v1)</text>
+  <circle cx="66" cy="626" r="2.5" fill="#6366F1"/><text x="78" y="630" font-size="11" fill="#475569">পেলোড প্রিফিক্সে ভার্সন (v2)</text>
   <circle cx="66" cy="645" r="2.5" fill="#6366F1"/><text x="78" y="649" font-size="9.8" fill="#475569">ফ্রেমওয়ার্ক-বাঁধন শূন্য</text>
 
   <rect x="362" y="536" width="276" height="140" rx="14" fill="#FFFFFF" stroke="#CBD5E1"/>

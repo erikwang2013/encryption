@@ -168,7 +168,7 @@ export ENCRYPTION_MASTER_KEY="$(php -r 'echo base64_encode(random_bytes(32)), PH
 
 ## البدء السريع
 
-1. في جذر مشروعك: `composer require erikwang2013/encryption:^1.0` (أو قيد الإصدار الذي نشرته).
+1. في جذر مشروعك: `composer require erikwang2013/encryption:^2.0` (أو قيد الإصدار الذي نشرته).
 2. تأكد من أن `php -v` تُظهر **8.0+** وأن `openssl` مفعّلة؛ ولاستخدام `sodium-xchacha20` أو SM2، ثبّت الإضافتين `sodium` و/أو `gmp` حسب الحاجة.
 3. استخدم `use Erikwang2013\Encryption\...` واختر `EncryptionManager` أو التجزئة أو اشتقاق المفاتيح وغيرها كما هو موضّح في [الاستخدام](#الاستخدام).
 
@@ -213,14 +213,14 @@ export ENCRYPTION_MASTER_KEY="$(php -r 'echo base64_encode(random_bytes(32)), PH
 | التشفير غير المتماثل | `sm2` | مادة المفتاح العام/الخاص تُمرَّر مع كل استدعاء (ست عشري)، وتتطلب `ext-gmp` |
 | التجزئة | `sha256`, `sm3` | بصمات أحادية الاتجاه للتوقيع وفحوص السلامة |
 | اشتقاق المفاتيح (IKM) | `hkdf-sha256` | توسيع مادة مفاتيح عالية العشوائية إلى مفاتيح فرعية لكل غرض |
-| الاشتقاق من كلمات المرور | `pbkdf2-sha256` | مدّ كلمات المرور البشرية (ملح عشوائي، 310 000 تكرار افتراضيًا) |
+| الاشتقاق من كلمات المرور | `pbkdf2-sha256` | مدّ كلمات المرور البشرية (ملح عشوائي، 600 000 تكرار افتراضيًا) |
 | Guomi (الخوارزميات الوطنية) | SM2 / SM3 / SM4 / ZUC | الخوارزميات الوطنية عبر العقود نفسها؛ أما SM1 / SM7 / SM9 فترفع `UnsupportedNationalAlgorithmException` |
 
 ---
 
 ## دورة حياة الطلب
 
-تُنفَّذ التهيئة مرة واحدة لكل عملية (process)؛ أما التشفير وفك التشفير فهما المسار الساخن في كل طلب. وتحمل كل حمولة بادئة إصدار (`v1`)، فيبقى النص المشفَّر المكتوب اليوم قابلًا للقراءة بعد أي تدوير للمفاتيح.
+تُنفَّذ التهيئة مرة واحدة لكل عملية (process)؛ أما التشفير وفك التشفير فهما المسار الساخن في كل طلب. وتحمل كل حمولة بادئة إصدار (`v2`)، فيبقى النص المشفَّر المكتوب اليوم قابلًا للقراءة بعد أي تدوير للمفاتيح.
 
 ![دورة حياة الطلب: توفير مفتاح رئيسي بطول 32 بايت، واشتقاق المفاتيح الفرعية، وتسجيل التطبيقات، والتشفير بـ IV عشوائي، وحفظ الحمولة ذات الإصدار، ثم الحل والتحقق وفك التشفير — إضافة إلى التدوير وأنماط الفشل](./lifecycle.svg)
 
@@ -229,7 +229,7 @@ export ENCRYPTION_MASTER_KEY="$(php -r 'echo base64_encode(random_bytes(32)), PH
 1. **التوفير** — مفتاح رئيسي بطول 32 بايت من `.env` أو من KMS؛ ويرفض المصنع أي طول آخر.
 2. **الاشتقاق والتسجيل** — تشتق `EncryptionManagerFactory::fromMasterKey()` مفتاحًا فرعيًا واحدًا لكل خوارزمية باستخدام HMAC-SHA256 (بعنوان معلومات مميّز لكلٍّ منها)، وتسجّل كل المشفّرات دفعة واحدة.
 3. **التشفير** — `$manager->encrypt($data, 'aes-256-gcm')`؛ ويُولَّد IV/nonce عشوائي في كل استدعاء، وتُحسب العلامة (tag) أو MAC على النص المشفَّر.
-4. **الحفظ** — تُكتب الحمولة الثنائية `v1 | IV | tag/MAC | ciphertext` في عمود `BLOB`، أو تُرمَّز بـ `base64_encode` للتخزين النصي.
+4. **الحفظ** — تُكتب الحمولة الثنائية `v2 | IV | tag/MAC | ciphertext` في عمود `BLOB`، أو تُرمَّز بـ `base64_encode` للتخزين النصي.
 5. **فك التشفير** — يختار المعرّف المخزَّن التطبيق المناسب، وتُفحَص البادئة والطول، وتُقارَن العلامة/MAC بزمن ثابت، وعندها فقط يُعاد النص الأصلي. وأي فشل يرفع `EncryptionException`.
 
 ---
@@ -244,7 +244,7 @@ export ENCRYPTION_MASTER_KEY="$(php -r 'echo base64_encode(random_bytes(32)), PH
 | الإضافة | `ext-gmp` (اختيارية، لتشفير وفك تشفير **SM2** وتوليد المفاتيح) |
 | Composer | `pohoc/crypto-sm` (اعتمادية؛ أغلفة SM2/SM3/SM4) |
 
-يستخدم SM3 وSM4-CBC تطبيقات OpenSSL الأصلية متى وفّر OpenSSL المرتبط `sm3` / `sm4-cbc` (OpenSSL 1.1.1+). وإلا فإنهما يعودان إلى تطبيقات PHP الصرفة في `pohoc/crypto-sm` — الناتج متطابق بايتًا ببايت، لكنه أبطأ بكثير: فالمسار الاحتياطي لـ SM3 تربيعي في استهلاك الذاكرة (~490 MB و~85 s لبصمة واحدة بحجم 1 MiB، مقابل ~4 MB عند ~60 MB/s أصلًا). ويشغّل CI مجموعة الاختبارات على المسارين.
+يستخدم SM3 تطبيق `sm3` الأصلي في OpenSSL متى وفّره OpenSSL المرتبط (OpenSSL 1.1.1+)، وإلا فإنه يعود إلى تطبيق PHP الصرف في `pohoc/crypto-sm` — الناتج متطابق بايتًا ببايت، لكنه أبطأ بكثير (تربيعي في الذاكرة: ~490 MB و~85 s لبصمة واحدة بحجم 1 MiB، مقابل ~4 MB عند ~60 MB/s أصلًا). يتطلب SM4-CBC خوارزمية `sm4-cbc` في OpenSSL (OpenSSL 1.1.1+)؛ ولا يوجد مسار احتياطي بـ PHP الصرف.
 
 ## التثبيت
 
@@ -275,7 +275,7 @@ composer update erikwang2013/encryption
 ### من Git / Packagist (بعد الإصدار)
 
 ```bash
-composer require erikwang2013/encryption:^1.0
+composer require erikwang2013/encryption:^2.0
 ```
 
 (ادفع المستودع إلى Git remote متاح وإلى مصدر Composer، أو انشره على Packagist.)
@@ -402,7 +402,7 @@ $subKey = $hkdf->derive($ikm32, $salt, 32, 'app:v1');
 $kdfMgr = new KeyDerivationManager(new KeyDerivationRegistry($hkdf), 'hkdf-sha256');
 
 // Derive from user password (for password storage prefer password_hash / Argon2, etc.)
-$pbkdf2 = new Pbkdf2Sha256(iterations: 310_000);
+$pbkdf2 = new Pbkdf2Sha256(iterations: 600_000);
 $derived = $pbkdf2->deriveFromPassword('user password', random_bytes(16), 32);
 
 $pwdMgr = new PasswordBasedKdfManager(new PasswordBasedKdfRegistry($pbkdf2), 'pbkdf2-sha256');
@@ -421,11 +421,11 @@ use Erikwang2013\Encryption\Guomi\ZucEncryptor;
 $sm3 = new Sm3Hasher();
 $bin = $sm3->digest('data');
 
-$key16 = random_bytes(16);
-$sm4 = new Sm4CbcEncryptor($key16);
+$sm4Key = random_bytes(16);
+$sm4 = new Sm4CbcEncryptor($sm4Key);
 $blob = $sm4->encrypt('plaintext');
 
-$zuc = new ZucEncryptor($key16);
+$zuc = new ZucEncryptor(random_bytes(16));
 $blob2 = $zuc->encrypt('plaintext');
 
 // SM2: see asymmetric example above or Sm2EncryptionService
@@ -457,9 +457,9 @@ $v1 = EncryptionManagerFactory::fromMasterKey($master);                       //
 $v2 = EncryptionManagerFactory::fromMasterKey($master, 'aes-256-gcm', 'v2');  // corrected HMAC order
 ```
 
-تقبل كل أداة تشفير تعتمد على MAC المفتاح نفسه كوسيط اختياري أخير — `new Sm4CbcEncryptor($key16, macDerivation: 'v2')`. واسم المخطط غير المعروف يرمي `EncryptionException` بدلًا من العودة الصامتة إلى v1.
+تقبل كل أداة تشفير تعتمد على MAC المفتاح نفسه كوسيط اختياري أخير — `new Sm4CbcEncryptor($sm4Key, macDerivation: 'v2')`. واسم المخطط غير المعروف يرمي `EncryptionException` بدلًا من العودة الصامتة إلى v1.
 
-**الترحيل.** يشتق v1 وv2 مفاتيح فرعية ومفاتيح MAC *مختلفة*، لذا لا يمكن تبادلهما: فمدير v2 لا يستطيع فك تشفير نص v1، ومدير v1 لا يستطيع فك تشفير نص v2 (فشل MAC / المصادقة). ولا توجد علامة على المخطط في البيانات المنقولة — فكلاهما يكتب بادئة الحمولة `v1` ذاتها — لذلك يصعب أثناء الترحيل تمييز القراءة بالمخطط الخطأ عن نص مشفَّر متلاعب به: فكلاهما يظهر كفشل في MAC. سجّل المخطط المستخدم في كل قراءة أثناء الترحيل، وتوقّع أن تكون هذه الأخطاء ناتجة عن عدم توافق في المخطط قبل أن تشك في تلف البيانات. ابنِ المديرين من المفتاح الرئيسي نفسه واقرأ أولًا ثم اكتب:
+**الترحيل.** يشتق v1 وv2 مفاتيح فرعية ومفاتيح MAC *مختلفة*، لذا لا يمكن تبادلهما: فمدير v2 لا يستطيع فك تشفير نص v1، ومدير v1 لا يستطيع فك تشفير نص v2 (فشل MAC / المصادقة). ولا توجد علامة على المخطط في البيانات المنقولة — فكلاهما يكتب بادئة الحمولة `v2` ذاتها — لذلك يصعب أثناء الترحيل تمييز القراءة بالمخطط الخطأ عن نص مشفَّر متلاعب به: فكلاهما يظهر كفشل في MAC. سجّل المخطط المستخدم في كل قراءة أثناء الترحيل، وتوقّع أن تكون هذه الأخطاء ناتجة عن عدم توافق في المخطط قبل أن تشك في تلف البيانات. ابنِ المديرين من المفتاح الرئيسي نفسه واقرأ أولًا ثم اكتب:
 
 ```php
 $v1 = EncryptionManagerFactory::fromMasterKey($master);                       // read legacy data
@@ -470,7 +470,7 @@ $blob  = $v2->encrypt($plain, 'aes-256-cbc-hmac');                            //
 
 أعد تشفير البيانات المخزّنة (بما فيها الجلسات والرموز) وأخرج مدير v1 من الخدمة متى لم يبقَ أي نص مشفَّر بـ v1. المفتاح الرئيسي نفسه لا يتغير: فتغيير مخطط الاشتقاق ليس تدويرًا للمفاتيح.
 
-**لا علاقة له ببادئة الحمولة.** الـ `v1` في بنية الحمولة `v1 | IV | MAC | ciphertext` هو إصدار *صيغة النص المشفَّر*، وليس مخطط الاشتقاق هذا — فالبادئة تبقى `v1` في v2، وتحتفظ الكتل القديمة ببادئتها. لا تعد تسميته.
+**لا علاقة له ببادئة الحمولة.** الـ `v2` في بنية الحمولة `v2 | IV | MAC | ciphertext` هو إصدار *صيغة النص المشفَّر* (ويغطي الـ MAC أيضًا اسم الخوارزمية)، وليس مخطط الاشتقاق هذا — فكلا المخططين يكتب الحمولة `v2`، وتبقى الكتل القديمة `v1` قابلة للقراءة. لا تعد تسمية البادئة.
 
 ---
 
@@ -495,6 +495,7 @@ encryption/
 │   ├── Exception/                   EncryptionException,
 │   │                                UnsupportedNationalAlgorithmException
 │   ├── AbstractRegistry.php         مخزن المعرّف ← التطبيق، تتقاسمه السجلات
+│   ├── AbstractManager.php          shared manager base: registry + default identifier
 │   ├── EncryptorRegistry.php        AsymmetricCipherRegistry.php, HasherRegistry.php,
 │   │                                KeyDerivationRegistry.php, PasswordBasedKdfRegistry.php
 │   ├── EncryptionManager.php        AsymmetricCryptoManager.php, HashingManager.php,
@@ -563,7 +564,9 @@ encryption/
 2. **الخوارزميات**: فضّل **AES-256-GCM** أو **Sodium** للأنظمة الجديدة؛ واستخدم **SM3/SM4/ZUC/SM2** حيث تُشترط؛ و**HKDF** لتوسيع المفاتيح الفرعية؛ وأما **PBKDF2** لمدّ كلمات المرور فاستخدم له عدد تكرارات كافيًا وملحًا عشوائيًا.
 3. **النقل**: استخدم TLS دائمًا أثناء النقل؛ فهذه المكتبة تتولى التشفير على مستوى الحقول والبصمات.
 4. **الترحيل**: تتبّع `identifier` مع كل إصدار خوارزمية، حتى يمكن فك تشفير البيانات القديمة وإعادة تشفيرها.
-5. **وجدت ثغرة؟** أبلغ عنها بشكل خاص — راجع [`SECURITY.md`](../../../SECURITY.md).
+5. **فصل المفاتيح**: اشتق مفتاحًا مختلفًا لكل خوارزمية (المصنع يفعل ذلك بالفعل)؛ لا تمرر المفتاح الخام نفسه إلى أداتي تشفير. الحمولات القديمة `v1` غير مرتبطة بخوارزمية — أعد تشفيرها للحصول على ارتباط `v2`.
+6. **قناة جانبية لـ SM2**: يستخدم فك تشفير SM2 ضرب النقاط double-and-add غير الثابت زمنيًا من `pohoc/crypto-sm`؛ للمتطلبات العالية أو المضيفات المشتركة، فضّل HSM أو تطبيق SM2 مُدقَّقًا.
+7. **وجدت ثغرة؟** أبلغ عنها بشكل خاص — راجع [`SECURITY.md`](../../../SECURITY.md).
 
 ---
 

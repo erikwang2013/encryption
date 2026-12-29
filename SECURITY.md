@@ -15,14 +15,14 @@ You will get an acknowledgement, an assessment, and — if the report is confirm
 
 ## Supported versions
 
-Fixes are released on the latest 1.x line. Older tags are not maintained; upgrade to the newest release.
+Fixes are released on the latest major line (currently 2.x). Older tags are not maintained; upgrade to the newest release.
 
 ## Scope
 
 In scope:
 
 - Cryptographic weaknesses in the shipped implementations (AES-256-GCM, XChaCha20-Poly1305, AES-256-CBC + HMAC, SM2, SM3, SM4-CBC, ZUC, HKDF, PBKDF2)
-- Flaws in payload handling: IV/nonce reuse, unauthenticated decryption, padding-oracle exposure, MAC verification, payload framing (`v1 | IV | tag/MAC | ciphertext`)
+- Flaws in payload handling: IV/nonce reuse, unauthenticated decryption, padding-oracle exposure, MAC verification, payload framing (`v2 | IV | tag/MAC | ciphertext`; legacy `v1` accepted)
 - Key management defects in `EncryptionManagerFactory` (subkey derivation, key-length validation)
 - Timing side channels in verification paths, and any way to make a failed decryption look successful
 

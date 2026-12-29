@@ -17,6 +17,7 @@ use Erikwang2013\Encryption\Exception\EncryptionException;
 
 /**
  * 国密 SM2 公钥加密 / 私钥解密（密文为十六进制字符串，默认 C1C3C2）。
+ * 兼容 GB/T 32918.4 标准的 04 前缀公钥与密文（C1 带 04 前缀）。
  * 依赖 ext-gmp（pohoc/crypto-sm 的大数运算）。
  */
 final class Sm2EncryptionService
@@ -32,10 +33,13 @@ final class Sm2EncryptionService
     }
 
     /**
-     * @param string $publicKeyHex 公钥 X|Y（128 位十六进制，无 04 前缀），与 crypto-sm 约定一致
+     * @param string $publicKeyHex 公钥 X|Y（128 位十六进制；兼容标准 04 前缀的 130 位十六进制）
      */
     public static function encrypt(string $plaintext, string $publicKeyHex, ?Sm2CipherOptions $options = null): string
     {
+        if (strlen($publicKeyHex) === 130 && str_starts_with($publicKeyHex, '04')) {
+            $publicKeyHex = substr($publicKeyHex, 2);
+        }
         if (strlen($publicKeyHex) !== 128 || !ctype_xdigit($publicKeyHex)) {
             throw new EncryptionException('Invalid SM2 public key.');
         }
@@ -53,7 +57,7 @@ final class Sm2EncryptionService
     }
 
     /**
-     * @param string $ciphertextHex doEncrypt 返回的十六进制密文（C1C3C2 或 C1C2C3）
+     * @param string $ciphertextHex doEncrypt 返回的十六进制密文（C1C3C2 或 C1C2C3；兼容 C1 带 04 前缀的标准格式）
      * @param string $privateKeyHex 私钥 d（64 位十六进制）
      */
     public static function decrypt(string $ciphertextHex, string $privateKeyHex, ?Sm2CipherOptions $options = null): string
@@ -69,6 +73,15 @@ final class Sm2EncryptionService
 
         try {
             return Sm2::doDecrypt($ciphertextHex, $privateKeyHex, $options);
+        } catch (InvalidKeyException | CryptoException $e) {
+            // 无前缀的 X 坐标本身也可能以 04 开头，故先按无前缀解析，失败再按标准 04 前缀重试。
+            if (strlen($ciphertextHex) < 196 || !str_starts_with($ciphertextHex, '04')) {
+                throw new EncryptionException($e->getMessage(), (int) $e->getCode(), $e);
+            }
+        }
+
+        try {
+            return Sm2::doDecrypt(substr($ciphertextHex, 2), $privateKeyHex, $options);
         } catch (InvalidKeyException | CryptoException $e) {
             throw new EncryptionException($e->getMessage(), (int) $e->getCode(), $e);
         }

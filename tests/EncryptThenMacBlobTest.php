@@ -18,20 +18,20 @@ final class EncryptThenMacBlobTest extends TestCase
     private const PINNED_KEY = 'kdf-v2-test-cipher-key-32-bytes!';
     private const PINNED_IV = 'iiiiiiiiiiiiiiii';
     private const PINNED_CT = 'cccccccc';
-    /** 固定向量：v1/v2 的 MAC 密钥与载荷 MAC（由当前实现一次性计算后固化） */
+    /** 固定向量：v1/v2 的 MAC 密钥与 v2 载荷 MAC（由当前实现一次性计算后固化） */
     private const V1_MAC_KEY_HEX = 'da2314cd159503521e0e8d17b8d13ba4fccc07e3c787e197c3f3462a0349e0fc';
     private const V2_MAC_KEY_HEX = 'a91d08204cafcdc6e0b96d4776f9a3d01ef6f0300c75023c387c75895a1cf6ec';
-    private const V1_BLOB_MAC_HEX = '8456f0974a90cd6d56939eb5031d126e6841fba88add7f114d843b063c3a12ba';
-    private const V2_BLOB_MAC_HEX = 'd9dcaaea1e3aa48e862b20046f048857f8a4efa0d31f63feeca4af13f7992f75';
+    private const V1_BLOB_MAC_HEX = '9cfe3d40fcd576e0551a9388a0be07f019b203a1cbcd9727bc63e9ffd8964dcb';
+    private const V2_BLOB_MAC_HEX = '1ccc43e7fb722f43fd94cf4a15f1d470c41557f6242485a82159dcb90d343055';
 
     public function testPackLayoutAndMac(): void
     {
         $blob = $this->double()->pack(str_repeat('i', 16), str_repeat('c', 8));
-        // v1(2) + IV(16) + MAC(32) + CT(8)
+        // v2(2) + IV(16) + MAC(32) + CT(8)
         self::assertSame(58, strlen($blob));
-        self::assertSame('v1', substr($blob, 0, 2));
+        self::assertSame('v2', substr($blob, 0, 2));
         self::assertSame(str_repeat('i', 16), substr($blob, 2, 16));
-        $expectedMac = hash_hmac('sha256', str_repeat('i', 16) . str_repeat('c', 8), $this->macKey(), true);
+        $expectedMac = hash_hmac('sha256', "Test\0" . str_repeat('i', 16) . str_repeat('c', 8), $this->macKey(), true);
         self::assertSame($expectedMac, substr($blob, 18, 32));
         self::assertSame(str_repeat('c', 8), substr($blob, 50));
     }
@@ -44,6 +44,28 @@ final class EncryptThenMacBlobTest extends TestCase
         self::assertSame(str_repeat('i', 16), $iv);
         self::assertSame(32, strlen($mac));
         self::assertSame(str_repeat('c', 8), $ct);
+    }
+
+    public function testLegacyV1BlobStillVerifies(): void
+    {
+        $double = $this->double();
+        $iv = str_repeat('i', 16);
+        $ct = str_repeat('c', 8);
+        $legacyMac = hash_hmac('sha256', $iv . $ct, $this->macKey(), true);
+        [$gotIv, , $gotCt] = $double->unpack('v1' . $iv . $legacyMac . $ct);
+        self::assertSame($iv, $gotIv);
+        self::assertSame($ct, $gotCt);
+    }
+
+    public function testLabelBindingRejectsOtherAlgorithm(): void
+    {
+        $key = random_bytes(32);
+        $sm4 = new EncryptThenMacBlobTestDouble($key, 'v1', 'SM4');
+        $zuc = new EncryptThenMacBlobTestDouble($key, 'v1', 'ZUC');
+        $blob = $sm4->pack(str_repeat('i', 16), str_repeat('c', 8));
+        $this->expectException(EncryptionException::class);
+        $this->expectExceptionMessage('ZUC MAC verification failed.');
+        $zuc->unpack($blob);
     }
 
     public function testTamperedCiphertextFailsMac(): void
@@ -81,7 +103,7 @@ final class EncryptThenMacBlobTest extends TestCase
         $double = $this->double();
         $this->expectException(EncryptionException::class);
         $this->expectExceptionMessage('Test ciphertext too short.');
-        $double->unpack('v1' . str_repeat('a', 10));
+        $double->unpack('v2' . str_repeat('a', 10));
     }
 
     public function testMacDiffersAcrossKeys(): void
@@ -171,12 +193,15 @@ final class EncryptThenMacBlobTestDouble
 {
     use EncryptThenMacBlob;
 
-    public const PREFIX = 'v1';
+    public const PREFIX = 'v2';
     public const IV_LEN = 16;
     public const MAC_LEN = 32;
 
-    public function __construct(private string $key, private string $macDerivation = 'v1')
-    {
+    public function __construct(
+        private string $key,
+        private string $macDerivation = 'v1',
+        private string $label = 'Test',
+    ) {
         $this->assertMacKeyScheme($this->macDerivation);
     }
 
@@ -200,11 +225,11 @@ final class EncryptThenMacBlobTestDouble
      */
     public function unpack(string $blob): array
     {
-        return $this->unpackAndVerify($blob, self::PREFIX);
+        return $this->unpackAndVerify($blob);
     }
 
     protected function label(): string
     {
-        return 'Test';
+        return $this->label;
     }
 }

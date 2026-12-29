@@ -12,12 +12,12 @@ use Erikwang2013\Encryption\Contract\EncryptorInterface;
 use Erikwang2013\Encryption\Exception\EncryptionException;
 
 /**
- * libsodium XChaCha20-Poly1305 IETF；载荷格式：v1 | Nonce(24) | Ciphertext。
- * 需 ext-sodium。
+ * libsodium XChaCha20-Poly1305 IETF；载荷格式：v2 | Nonce(24) | Ciphertext。
+ * 解密兼容旧 v1 载荷。需 ext-sodium。
  */
 final class SodiumXChaCha20Encryptor implements EncryptorInterface
 {
-    private const PREFIX = 'v1';
+    private const PREFIX = 'v2';
 
     public function __construct(
         private string $key,
@@ -47,16 +47,13 @@ final class SodiumXChaCha20Encryptor implements EncryptorInterface
             $nonce,
             $this->key
         );
-        if ($ct === false) {
-            throw new EncryptionException('XChaCha20-Poly1305 encryption failed.');
-        }
 
         return self::PREFIX . $nonce . $ct;
     }
 
     public function decrypt(string $ciphertext): string
     {
-        if (!str_starts_with($ciphertext, self::PREFIX)) {
+        if (!str_starts_with($ciphertext, self::PREFIX) && !str_starts_with($ciphertext, 'v1')) {
             throw new EncryptionException('Invalid ciphertext prefix for XChaCha20.');
         }
         $blob = substr($ciphertext, strlen(self::PREFIX));

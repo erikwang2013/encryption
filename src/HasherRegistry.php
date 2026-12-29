@@ -21,4 +21,9 @@ final class HasherRegistry extends AbstractRegistry
     {
         return 'Hasher';
     }
+
+    protected function itemType(): string
+    {
+        return HasherInterface::class;
+    }
 }

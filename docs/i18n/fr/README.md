@@ -168,7 +168,7 @@ Notes pour les projets PHP natifs : c'est la factory qui coûte cher (elle déri
 
 ## Démarrage rapide
 
-1. À la racine de votre projet : `composer require erikwang2013/encryption:^1.0` (ou la contrainte de version que vous avez publiée).
+1. À la racine de votre projet : `composer require erikwang2013/encryption:^2.0` (ou la contrainte de version que vous avez publiée).
 2. Vérifiez que `php -v` affiche **8.0+** et que `openssl` est activé ; pour `sodium-xchacha20` ou SM2, installez les extensions `sodium` et/ou `gmp` selon vos besoins.
 3. `use Erikwang2013\Encryption\...` puis choisissez `EncryptionManager`, le hachage, le KDF, etc. comme décrit dans la section [Utilisation](#utilisation).
 
@@ -213,14 +213,14 @@ Source : [`docs/functional-design.svg`](./functional-design.svg)
 | Asymétrique | `sm2` | Matériel de clé publique/privée transmis à chaque appel (hexadécimal), nécessite `ext-gmp` |
 | Hachage | `sha256`, `sm3` | Empreintes à sens unique pour la signature et les contrôles d'intégrité |
 | Dérivation de clés (IKM) | `hkdf-sha256` | Étendre un matériel de clé à forte entropie en sous-clés dédiées à chaque usage |
-| KDF à base de mot de passe | `pbkdf2-sha256` | Étirement des mots de passe humains (sel aléatoire, 310 000 itérations par défaut) |
+| KDF à base de mot de passe | `pbkdf2-sha256` | Étirement des mots de passe humains (sel aléatoire, 600 000 itérations par défaut) |
 | Guomi | SM2 / SM3 / SM4 / ZUC | Algorithmes nationaux via les mêmes contrats ; SM1 / SM7 / SM9 lèvent `UnsupportedNationalAlgorithmException` |
 
 ---
 
 ## Cycle de vie d'une requête
 
-Le bootstrap a lieu une fois par processus ; le chiffrement et le déchiffrement constituent le chemin critique de chaque requête. Chaque donnée chiffrée porte un préfixe de version (`v1`), de sorte qu'un texte chiffré aujourd'hui reste lisible après une rotation.
+Le bootstrap a lieu une fois par processus ; le chiffrement et le déchiffrement constituent le chemin critique de chaque requête. Chaque donnée chiffrée porte un préfixe de version (`v2`), de sorte qu'un texte chiffré aujourd'hui reste lisible après une rotation.
 
 ![Cycle de vie d'une requête : provisionner une clé maîtresse de 32 octets, dériver les sous-clés, enregistrer les implémentations, chiffrer avec un IV aléatoire, persister le blob versionné, puis résoudre, vérifier et déchiffrer — plus la rotation et les modes de défaillance](./lifecycle.svg)
 
@@ -229,7 +229,7 @@ Source : [`docs/lifecycle.svg`](./lifecycle.svg)
 1. **Provisionnement** — une clé maîtresse de 32 octets issue de `.env` ou d'un KMS ; la factory rejette toute autre longueur.
 2. **Dérivation et enregistrement** — `EncryptionManagerFactory::fromMasterKey()` dérive une sous-clé par algorithme avec HMAC-SHA256 (un libellé info distinct pour chacune) et enregistre tous les chiffreurs d'un coup.
 3. **Chiffrement** — `$manager->encrypt($data, 'aes-256-gcm')` ; un IV/nonce aléatoire est généré à chaque appel et le tag ou le MAC est calculé sur le texte chiffré.
-4. **Persistance** — le blob binaire `v1 | IV | tag/MAC | ciphertext` est stocké dans une colonne `BLOB`, ou passé à `base64_encode` pour un stockage texte.
+4. **Persistance** — le blob binaire `v2 | IV | tag/MAC | ciphertext` est stocké dans une colonne `BLOB`, ou passé à `base64_encode` pour un stockage texte.
 5. **Déchiffrement** — l'identifiant stocké sélectionne l'implémentation, le préfixe et la longueur sont vérifiés, le tag/MAC est comparé à temps constant, et c'est seulement alors que le texte en clair est renvoyé. Toute défaillance lève `EncryptionException`.
 
 ---
@@ -244,7 +244,7 @@ Source : [`docs/lifecycle.svg`](./lifecycle.svg)
 | Extension | `ext-gmp` (facultatif, chiffrement/déchiffrement **SM2** et génération de clés) |
 | Composer | `pohoc/crypto-sm` (dépendance ; wrappers SM2/SM3/SM4) |
 
-SM3 et SM4-CBC utilisent les implémentations natives d'OpenSSL lorsque l'OpenSSL lié fournit `sm3` / `sm4-cbc` (OpenSSL 1.1.1+). Sinon, ils retombent sur les implémentations PHP pures de `pohoc/crypto-sm` — sortie identique octet pour octet, mais bien plus lente : le repli SM3 est quadratique en mémoire (~490 MB et ~85 s pour un seul digest de 1 MiB, contre ~4 MB à ~60 MB/s en natif). La CI exécute la suite sur les deux chemins.
+SM3 utilise l'implémentation native `sm3` d'OpenSSL lorsque l'OpenSSL lié la fournit (OpenSSL 1.1.1+) ; sinon, il retombe sur l'implémentation PHP pure de `pohoc/crypto-sm` — sortie identique octet pour octet, mais bien plus lente (quadratique en mémoire : ~490 MB et ~85 s pour un seul digest de 1 MiB, contre ~4 MB à ~60 MB/s en natif). SM4-CBC exige le chiffrement `sm4-cbc` d'OpenSSL (OpenSSL 1.1.1+) ; il n'existe pas de repli en PHP pur.
 
 ## Installation
 
@@ -275,7 +275,7 @@ composer update erikwang2013/encryption
 ### Depuis Git / Packagist (après publication)
 
 ```bash
-composer require erikwang2013/encryption:^1.0
+composer require erikwang2013/encryption:^2.0
 ```
 
 (Poussez le dépôt vers un dépôt Git distant et une source Composer accessibles, ou publiez-le sur Packagist.)
@@ -402,7 +402,7 @@ $subKey = $hkdf->derive($ikm32, $salt, 32, 'app:v1');
 $kdfMgr = new KeyDerivationManager(new KeyDerivationRegistry($hkdf), 'hkdf-sha256');
 
 // Derive from user password (for password storage prefer password_hash / Argon2, etc.)
-$pbkdf2 = new Pbkdf2Sha256(iterations: 310_000);
+$pbkdf2 = new Pbkdf2Sha256(iterations: 600_000);
 $derived = $pbkdf2->deriveFromPassword('user password', random_bytes(16), 32);
 
 $pwdMgr = new PasswordBasedKdfManager(new PasswordBasedKdfRegistry($pbkdf2), 'pbkdf2-sha256');
@@ -421,11 +421,11 @@ use Erikwang2013\Encryption\Guomi\ZucEncryptor;
 $sm3 = new Sm3Hasher();
 $bin = $sm3->digest('data');
 
-$key16 = random_bytes(16);
-$sm4 = new Sm4CbcEncryptor($key16);
+$sm4Key = random_bytes(16);
+$sm4 = new Sm4CbcEncryptor($sm4Key);
 $blob = $sm4->encrypt('plaintext');
 
-$zuc = new ZucEncryptor($key16);
+$zuc = new ZucEncryptor(random_bytes(16));
 $blob2 = $zuc->encrypt('plaintext');
 
 // SM2: see asymmetric example above or Sm2EncryptionService
@@ -457,9 +457,9 @@ $v1 = EncryptionManagerFactory::fromMasterKey($master);                       //
 $v2 = EncryptionManagerFactory::fromMasterKey($master, 'aes-256-gcm', 'v2');  // corrected HMAC order
 ```
 
-Chaque chiffreur basé sur MAC accepte le même commutateur en dernier argument optionnel — `new Sm4CbcEncryptor($key16, macDerivation: 'v2')`. Un nom de schéma inconnu lève `EncryptionException` au lieu de retomber silencieusement sur v1.
+Chaque chiffreur basé sur MAC accepte le même commutateur en dernier argument optionnel — `new Sm4CbcEncryptor($sm4Key, macDerivation: 'v2')`. Un nom de schéma inconnu lève `EncryptionException` au lieu de retomber silencieusement sur v1.
 
-**Migration.** v1 et v2 dérivent des sous-clés et des clés MAC *différentes* : ils ne sont donc pas interchangeables — un manager v2 ne peut pas déchiffrer un texte chiffré v1, et un manager v1 ne peut pas déchiffrer un texte chiffré v2 (échec du MAC / de l'authentification). Le schéma n'a aucun marqueur dans les données transmises — les deux écrivent le même préfixe de charge utile `v1` — aussi, pendant une migration, une lecture avec le mauvais schéma est indiscernable d'un texte chiffré altéré : les deux se manifestent par un échec du MAC. Journalisez le schéma utilisé pour chaque lecture pendant la migration, et attendez-vous à ce que ces échecs soient des incompatibilités de schéma avant de suspecter une corruption. Construisez les deux managers à partir de la même clé maîtresse et procédez en lecture puis écriture :
+**Migration.** v1 et v2 dérivent des sous-clés et des clés MAC *différentes* : ils ne sont donc pas interchangeables — un manager v2 ne peut pas déchiffrer un texte chiffré v1, et un manager v1 ne peut pas déchiffrer un texte chiffré v2 (échec du MAC / de l'authentification). Le schéma n'a aucun marqueur dans les données transmises — les deux écrivent le même préfixe de charge utile `v2` — aussi, pendant une migration, une lecture avec le mauvais schéma est indiscernable d'un texte chiffré altéré : les deux se manifestent par un échec du MAC. Journalisez le schéma utilisé pour chaque lecture pendant la migration, et attendez-vous à ce que ces échecs soient des incompatibilités de schéma avant de suspecter une corruption. Construisez les deux managers à partir de la même clé maîtresse et procédez en lecture puis écriture :
 
 ```php
 $v1 = EncryptionManagerFactory::fromMasterKey($master);                       // read legacy data
@@ -470,7 +470,7 @@ $blob  = $v2->encrypt($plain, 'aes-256-cbc-hmac');                            //
 
 Rechiffrez les données stockées (sessions et jetons compris) et mettez le manager v1 au repos dès qu'il ne reste plus de texte chiffré v1. La clé maîtresse elle-même ne change pas : changer de schéma de dérivation n'est pas une rotation de clé.
 
-**Sans rapport avec le préfixe de charge utile.** Le `v1` de la structure de charge utile `v1 | IV | MAC | ciphertext` est une version du *format de texte chiffré*, pas de ce schéma de dérivation — le préfixe reste `v1` en v2, et les anciens blobs conservent le leur. Ne le renommez pas.
+**Sans rapport avec le préfixe de charge utile.** Le `v2` de la structure de charge utile `v2 | IV | MAC | ciphertext` est une version du *format de texte chiffré* (son MAC couvre aussi le nom de l'algorithme), pas de ce schéma de dérivation — les deux schémas écrivent la charge utile `v2`, et les anciens blobs `v1` restent lisibles. Ne renommez pas le préfixe.
 
 ---
 
@@ -495,6 +495,7 @@ encryption/
 │   ├── Exception/                   EncryptionException,
 │   │                                UnsupportedNationalAlgorithmException
 │   ├── AbstractRegistry.php         stockage identifiant → implémentation, partagé par les registres
+│   ├── AbstractManager.php          shared manager base: registry + default identifier
 │   ├── EncryptorRegistry.php        AsymmetricCipherRegistry.php, HasherRegistry.php,
 │   │                                KeyDerivationRegistry.php, PasswordBasedKdfRegistry.php
 │   ├── EncryptionManager.php        AsymmetricCryptoManager.php, HashingManager.php,
@@ -563,7 +564,9 @@ L'API de Laravel vise la sérialisation du framework et les cookies ; cette bibl
 2. **Algorithmes** : privilégiez **AES-256-GCM** ou **Sodium** pour les nouveaux systèmes ; utilisez **SM3/SM4/ZUC/SM2** là où c'est exigé ; **HKDF** pour l'expansion des sous-clés ; pour l'étirement de mots de passe avec **PBKDF2**, utilisez un nombre d'itérations suffisant et un sel aléatoire.
 3. **Transport** : continuez d'utiliser TLS en transit ; cette bibliothèque se charge de la cryptographie au niveau du champ et des empreintes.
 4. **Migration** : conservez l'`identifier` de chaque version d'algorithme afin que les anciennes données puissent être déchiffrées puis rechiffrées.
-5. **Vous avez trouvé une vulnérabilité ?** Signalez-la en privé — voir [`SECURITY.md`](../../../SECURITY.md).
+5. **Séparation des clés** : dérivez une clé distincte par algorithme (la factory le fait déjà) ; ne passez jamais une même clé brute à deux chiffreurs. Les anciennes charges utiles `v1` ne sont pas liées à un algorithme — rechiffrez-les pour obtenir la liaison `v2`.
+6. **Canal auxiliaire SM2** : le déchiffrement SM2 utilise la multiplication de points double-and-add non constante en temps de `pohoc/crypto-sm` ; pour les exigences élevées ou les hôtes partagés, préférez un HSM ou une implémentation SM2 auditée.
+7. **Vous avez trouvé une vulnérabilité ?** Signalez-la en privé — voir [`SECURITY.md`](../../../SECURITY.md).
 
 ---
 

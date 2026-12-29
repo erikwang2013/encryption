@@ -32,6 +32,15 @@ final class GuomiSm3Test extends TestCase
         );
     }
 
+    public function testKatAbc(): void
+    {
+        // GB/T 32905-2016 附录 A 向量 1：'abc'。
+        $expected = '66c7f0f462eeedd9d1f2d46bdc10e4e24167c4875cf2f7a2297da02b8f4ba8e0';
+        $h = new Sm3Hasher();
+        self::assertSame($expected, $h->digestHex('abc'));
+        self::assertSame($expected, bin2hex($h->digest('abc')));
+    }
+
     public function testDigestHexEqualsBin2HexOfDigest(): void
     {
         $h = new Sm3Hasher();

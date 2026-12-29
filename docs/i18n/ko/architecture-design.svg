@@ -144,7 +144,7 @@
     <text x="886" y="599.5">pbkdf2-sha256</text>
   </g>
   <g font-size="10.5" fill="#94A3B8" text-anchor="middle">
-    <text x="292" y="733">encrypt-then-MAC 블롭 · v1 | IV | tag/MAC | ciphertext</text>
+    <text x="292" y="733">encrypt-then-MAC 블롭 · v2 | IV | tag/MAC | ciphertext</text>
     <text x="490" y="588">ext-gmp 필요</text>
     <text x="490" y="604">키와 암호문은 16진수</text>
     <text x="688" y="622" font-size="8.6">32바이트 다이제스트</text>

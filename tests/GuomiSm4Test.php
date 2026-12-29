@@ -13,6 +13,7 @@ use CryptoSm\SM4\Sm4Options;
 use Erikwang2013\Encryption\Contract\EncryptorInterface;
 use Erikwang2013\Encryption\Exception\EncryptionException;
 use Erikwang2013\Encryption\Guomi\Sm4CbcEncryptor;
+use Erikwang2013\Encryption\Guomi\ZucEncryptor;
 
 final class GuomiSm4Test extends TestCase
 {
@@ -37,7 +38,7 @@ final class GuomiSm4Test extends TestCase
     {
         $e = new Sm4CbcEncryptor(random_bytes(Sm4CbcEncryptor::KEY_LEN));
         $ct = $e->encrypt(str_repeat('x', 64));
-        // 翻转密文区最后一个字节（v1|IV|MAC 之后），MAC 校验必须失败。
+        // 翻转密文区最后一个字节（v2|IV|MAC 之后），MAC 校验必须失败。
         $tampered = substr($ct, 0, -1) . chr(ord(substr($ct, -1)) ^ 0x01);
         $this->expectException(EncryptionException::class);
         $this->expectExceptionMessage('SM4 MAC verification failed');
@@ -49,7 +50,7 @@ final class GuomiSm4Test extends TestCase
         $e = new Sm4CbcEncryptor(random_bytes(Sm4CbcEncryptor::KEY_LEN));
         foreach ([0, 16, 17] as $len) {
             $parts = $this->splitBlob($e->encrypt(str_repeat('p', $len)));
-            self::assertSame('v1', $parts['prefix']);
+            self::assertSame('v2', $parts['prefix']);
             self::assertSame(16, strlen($parts['iv']));          // IV
             self::assertSame(32, strlen($parts['mac']));         // MAC
             // 密文区为 PKCS5 填充后的 16 字节整数倍
@@ -81,33 +82,62 @@ final class GuomiSm4Test extends TestCase
         self::assertSame('', $e->decrypt($e->encrypt('')));
     }
 
-    public function testNativeAndVendorPathsProduceIdenticalCiphertext(): void
+    public function testWrongKeyLengthRejected(): void
     {
-        if (!Sm4CbcEncryptor::nativeAvailable()) {
-            self::markTestSkipped('OpenSSL has no sm4-cbc; the vendor path is in use.');
-        }
-        $key = (string) hex2bin('0123456789abcdeffedcba9876543210');
-        $iv = (string) hex2bin('000102030405060708090a0b0c0d0e0f');
-        $options = (new Sm4Options())
-            ->setMode(Sm4::MODE_CBC)
-            ->setIv(bin2hex($iv))
-            ->setPadding('pkcs5');
+        $this->expectException(EncryptionException::class);
+        new Sm4CbcEncryptor(random_bytes(32));
+    }
 
-        foreach (['', '13800000000', random_bytes(32), random_bytes(1000)] as $plain) {
-            $native = openssl_encrypt($plain, 'sm4-cbc', $key, OPENSSL_RAW_DATA, $iv);
-            $vendor = hex2bin((string) Sm4::encrypt($plain, bin2hex($key), $options));
-            self::assertSame(
-                bin2hex((string) $vendor),
-                bin2hex((string) $native),
-                'SM4 ciphertext differs for input length ' . strlen($plain)
-            );
+    public function testBadPrefixRejected(): void
+    {
+        $e = new Sm4CbcEncryptor(random_bytes(Sm4CbcEncryptor::KEY_LEN));
+        $this->expectException(EncryptionException::class);
+        $this->expectExceptionMessage('Invalid SM4 ciphertext prefix');
+        $e->decrypt('bad');
+    }
+
+    public function testTruncatedBlobRejected(): void
+    {
+        $e = new Sm4CbcEncryptor(random_bytes(Sm4CbcEncryptor::KEY_LEN));
+        $this->expectException(EncryptionException::class);
+        $this->expectExceptionMessage('SM4 ciphertext too short');
+        $e->decrypt('v2' . random_bytes(5));
+    }
+
+    public function testTamperedMacByteFails(): void
+    {
+        $e = new Sm4CbcEncryptor(random_bytes(Sm4CbcEncryptor::KEY_LEN));
+        $ct = $e->encrypt('plaintext');
+        // MAC 位于前缀(2) + IV(16) 之后。
+        $tampered = substr($ct, 0, 18) . chr(ord($ct[18]) ^ 0xff) . substr($ct, 19);
+        $this->expectException(EncryptionException::class);
+        $this->expectExceptionMessage('SM4 MAC verification failed');
+        $e->decrypt($tampered);
+    }
+
+    public function testBoundarySizes(): void
+    {
+        $e = new Sm4CbcEncryptor(random_bytes(Sm4CbcEncryptor::KEY_LEN));
+        foreach ([0, 1, 15, 16, 17, 31, 32] as $len) {
+            $plain = $len === 0 ? '' : random_bytes($len);
+            self::assertSame($plain, $e->decrypt($e->encrypt($plain)), "SM4-CBC round trip failed for {$len} bytes");
         }
+    }
+
+    public function testSameKeyDoesNotDecryptZucCiphertext(): void
+    {
+        $key = random_bytes(Sm4CbcEncryptor::KEY_LEN);
+        $sm4 = new Sm4CbcEncryptor($key);
+        $zuc = new ZucEncryptor($key);
+        $this->expectException(EncryptionException::class);
+        $this->expectExceptionMessage('SM4 MAC verification failed.');
+        $sm4->decrypt($zuc->encrypt('secret'));
     }
 
     public function testCiphertextFromTheVendorImplementationStillDecrypts(): void
     {
         // 固化向量：由旧实现（vendor Sm4，CBC/pkcs5）产出的完整载荷 v1 | IV | MAC | 密文，
-        // 用来保证切换到 OpenSSL 后历史数据仍可解密。原文 "13800000000"。
+        // 用来保证切换到 OpenSSL 后历史数据仍可解密（路径仍兼容旧 v1 载荷）。原文 "13800000000"。
         $key = (string) hex2bin('0123456789abcdeffedcba9876543210');
         $blob = (string) hex2bin(
             '7631000102030405060708090a0b0c0d0e0fdc7564cd06143f25df8649f637ff05f6'

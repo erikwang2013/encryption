@@ -11,6 +11,7 @@ namespace Erikwang2013\Encryption\Tests;
 use Erikwang2013\Encryption\Contract\EncryptorInterface;
 use Erikwang2013\Encryption\Exception\EncryptionException;
 use Erikwang2013\Encryption\Guomi\Internal\ZucEngine;
+use Erikwang2013\Encryption\Guomi\Sm4CbcEncryptor;
 use Erikwang2013\Encryption\Guomi\ZucEncryptor;
 
 final class GuomiZucTest extends TestCase
@@ -176,7 +177,7 @@ final class GuomiZucTest extends TestCase
         $z = new ZucEncryptor(random_bytes(ZucEncryptor::KEY_LEN));
         foreach ([0, 1, 100] as $len) {
             $parts = $this->splitBlob($z->encrypt(str_repeat('p', $len)));
-            self::assertSame('v1', $parts['prefix']);
+            self::assertSame('v2', $parts['prefix']);
             self::assertSame(16, strlen($parts['iv']));   // IV
             self::assertSame(32, strlen($parts['mac']));  // MAC
             // 流密码：密文区与明文等长
@@ -188,6 +189,58 @@ final class GuomiZucTest extends TestCase
     {
         $z = new ZucEncryptor(random_bytes(ZucEncryptor::KEY_LEN));
         self::assertNotSame($z->encrypt('same'), $z->encrypt('same'));
+    }
+
+    public function testEncryptorWrongKeyLengthRejected(): void
+    {
+        $this->expectException(EncryptionException::class);
+        new ZucEncryptor(random_bytes(32));
+    }
+
+    public function testEncryptorBadPrefixRejected(): void
+    {
+        $z = new ZucEncryptor(random_bytes(ZucEncryptor::KEY_LEN));
+        $this->expectException(EncryptionException::class);
+        $this->expectExceptionMessage('Invalid ZUC ciphertext prefix');
+        $z->decrypt('bad');
+    }
+
+    public function testEncryptorTruncatedBlobRejected(): void
+    {
+        $z = new ZucEncryptor(random_bytes(ZucEncryptor::KEY_LEN));
+        $this->expectException(EncryptionException::class);
+        $this->expectExceptionMessage('ZUC ciphertext too short');
+        $z->decrypt('v2' . random_bytes(5));
+    }
+
+    public function testEncryptorTamperedMacByteFails(): void
+    {
+        $z = new ZucEncryptor(random_bytes(ZucEncryptor::KEY_LEN));
+        $ct = $z->encrypt('plaintext');
+        // MAC 位于前缀(2) + IV(16) 之后。
+        $tampered = substr($ct, 0, 18) . chr(ord($ct[18]) ^ 0xff) . substr($ct, 19);
+        $this->expectException(EncryptionException::class);
+        $this->expectExceptionMessage('ZUC MAC verification failed');
+        $z->decrypt($tampered);
+    }
+
+    public function testEncryptorBoundarySizes(): void
+    {
+        $z = new ZucEncryptor(random_bytes(ZucEncryptor::KEY_LEN));
+        foreach ([0, 1, 15, 16, 17, 31, 32] as $len) {
+            $plain = $len === 0 ? '' : random_bytes($len);
+            self::assertSame($plain, $z->decrypt($z->encrypt($plain)), "ZUC round trip failed for {$len} bytes");
+        }
+    }
+
+    public function testSameKeyDoesNotDecryptSm4Ciphertext(): void
+    {
+        $key = random_bytes(ZucEncryptor::KEY_LEN);
+        $sm4 = new Sm4CbcEncryptor($key);
+        $zuc = new ZucEncryptor($key);
+        $this->expectException(EncryptionException::class);
+        $this->expectExceptionMessage('ZUC MAC verification failed.');
+        $zuc->decrypt($sm4->encrypt('secret'));
     }
 
     public function testEncryptorImplementsEncryptorInterface(): void

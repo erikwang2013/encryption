@@ -75,7 +75,7 @@
     <line x1="60" y1="372" x2="225" y2="372" stroke="#E2E8F0"/>
     <text x="60" y="398" font-size="11" fill="#475569">바이너리 블롭은 BLOB 컬럼에,</text>
     <text x="60" y="416" font-size="11" fill="#475569">텍스트 저장 시에는 base64.</text>
-    <text x="60" y="440" font-size="10" fill="#334155" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">v1 | IV | tag | ciphertext</text>
+    <text x="60" y="440" font-size="10" fill="#334155" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">v2 | IV | tag | ciphertext</text>
   </g>
   <line x1="245" y1="389" x2="272" y2="389" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#lcArw)"/>
   <g>
@@ -116,7 +116,7 @@
   <text x="40" y="492" font-size="11" fill="#94A3B8" letter-spacing="1">유지보수 및 실패 모드</text>
   <rect x="40" y="504" width="440" height="112" rx="14" fill="#FFF7ED" stroke="#FDBA74"/>
   <text x="60" y="532" font-size="13.5" font-weight="700" fill="#9A3412">키 교체와 마이그레이션</text>
-  <circle cx="66" cy="554" r="2.5" fill="#F59E0B"/><text x="78" y="558" font-size="11" fill="#7C2D12">모든 레코드에 식별자(v1 접두사 포함)를 함께 보관</text>
+  <circle cx="66" cy="554" r="2.5" fill="#F59E0B"/><text x="78" y="558" font-size="11" fill="#7C2D12">모든 레코드에 식별자(v2 접두사 포함)를 함께 보관</text>
   <circle cx="66" cy="573" r="2.5" fill="#F59E0B"/><text x="78" y="577" font-size="11" fill="#7C2D12">기존 키로 복호화한 뒤 새 키로 다시 암호화</text>
   <circle cx="66" cy="592" r="2.5" fill="#F59E0B"/><text x="78" y="596" font-size="11" fill="#7C2D12">setDefaultIdentifier()로 기본값만 바꾸면 호출부는 그대로</text>
 

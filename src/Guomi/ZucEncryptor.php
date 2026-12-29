@@ -14,8 +14,8 @@ use Erikwang2013\Encryption\Guomi\Internal\ZucEngine;
 use Erikwang2013\Encryption\Internal\EncryptThenMacBlob;
 
 /**
- * ZUC-128 流密码 + HMAC-SHA256（encrypt-then-mac）：载荷格式 v1 | IV(16) | MAC(32) | 密文（与密钥流 XOR）。
- * 密钥长度 16 字节；IV 每次加密随机生成并随密文携带。
+ * ZUC-128 流密码 + HMAC-SHA256（encrypt-then-mac）：载荷格式 v2 | IV(16) | MAC(32) | 密文（与密钥流 XOR）。
+ * MAC 覆盖算法标签；解密兼容旧 v1 载荷。密钥长度 16 字节；IV 每次加密随机生成并随密文携带。
  */
 final class ZucEncryptor implements EncryptorInterface
 {
@@ -24,7 +24,7 @@ final class ZucEncryptor implements EncryptorInterface
     public const KEY_LEN = 16;
     public const IV_LEN = 16;
     public const MAC_LEN = 32;
-    private const PREFIX = 'v1';
+    private const PREFIX = 'v2';
 
     public function __construct(
         private string $key,
@@ -56,7 +56,7 @@ final class ZucEncryptor implements EncryptorInterface
 
     public function decrypt(string $ciphertext): string
     {
-        [$iv, $mac, $ct] = $this->unpackAndVerify($ciphertext, self::PREFIX);
+        [$iv, $mac, $ct] = $this->unpackAndVerify($ciphertext);
 
         return $this->xorKeystream($this->key, $iv, $ct);
     }

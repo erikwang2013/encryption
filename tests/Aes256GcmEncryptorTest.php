@@ -17,7 +17,9 @@ final class Aes256GcmEncryptorTest extends TestCase
     {
         $key = random_bytes(Aes256GcmEncryptor::KEY_LEN);
         $e = new Aes256GcmEncryptor($key);
-        $parts = $this->splitBlob($e->encrypt('interop'), Aes256GcmEncryptor::IV_LEN, Aes256GcmEncryptor::TAG_LEN);
+        $blob = $e->encrypt('interop');
+        self::assertSame('v2', substr($blob, 0, 2));
+        $parts = $this->splitBlob($blob, Aes256GcmEncryptor::IV_LEN, Aes256GcmEncryptor::TAG_LEN);
         self::assertSame(12, strlen($parts['iv']), 'IV must be 12 bytes');
         self::assertSame(16, strlen($parts['mac']), 'Tag must be 16 bytes');
         self::assertSame('interop', openssl_decrypt($parts['ct'], 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $parts['iv'], $parts['mac']));

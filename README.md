@@ -168,7 +168,7 @@ Notes for plain PHP projects: the factory is the expensive part (it derives ever
 
 ## Quick start
 
-1. In your project root: `composer require erikwang2013/encryption:^1.0` (or your published version constraint).
+1. In your project root: `composer require erikwang2013/encryption:^2.0` (or your published version constraint).
 2. Ensure `php -v` is **8.0+** and `openssl` is enabled; for `sodium-xchacha20` or SM2, install the `sodium` and/or `gmp` extensions as needed.
 3. `use Erikwang2013\Encryption\...` and pick `EncryptionManager`, hashing, KDF, etc. as described under [Usage](#usage).
 
@@ -213,14 +213,14 @@ Source: [`docs/functional-design.svg`](./docs/functional-design.svg)
 | Asymmetric | `sm2` | Per-call public/private key material (hex), needs `ext-gmp` |
 | Hashing | `sha256`, `sm3` | One-way digests for signing and integrity checks |
 | Key derivation (IKM) | `hkdf-sha256` | Expanding high-entropy key material into per-purpose subkeys |
-| Password-based KDF | `pbkdf2-sha256` | Stretching human passwords (random salt, 310 000 iterations by default) |
+| Password-based KDF | `pbkdf2-sha256` | Stretching human passwords (random salt, 600 000 iterations by default) |
 | Guomi | SM2 / SM3 / SM4 / ZUC | National algorithms through the same contracts; SM1 / SM7 / SM9 raise `UnsupportedNationalAlgorithmException` |
 
 ---
 
 ## Request lifecycle
 
-Bootstrap happens once per process; encrypt and decrypt are the per-request hot path. Each payload carries a version prefix (`v1`), so ciphertext written today stays readable after a rotation.
+Bootstrap happens once per process; encrypt and decrypt are the per-request hot path. Each payload carries a version prefix (`v2`; legacy `v1` blobs stay readable), so ciphertext written today stays readable after a rotation.
 
 ![Request lifecycle: provision a 32-byte master key, derive subkeys, register implementations, encrypt with a random IV, persist the versioned blob, then resolve, verify and decrypt — plus rotation and failure modes](./docs/lifecycle.svg)
 
@@ -229,7 +229,7 @@ Source: [`docs/lifecycle.svg`](./docs/lifecycle.svg)
 1. **Provision** — a 32-byte master key from `.env` or a KMS; the factory rejects any other length.
 2. **Derive and register** — `EncryptionManagerFactory::fromMasterKey()` derives one subkey per algorithm with HMAC-SHA256 (distinct info label each) and registers every encryptor at once.
 3. **Encrypt** — `$manager->encrypt($data, 'aes-256-gcm')`; a random IV/nonce is generated per call and the tag or MAC is computed over the ciphertext.
-4. **Persist** — the binary blob `v1 | IV | tag/MAC | ciphertext` goes into a `BLOB` column, or is `base64_encode`d for text storage.
+4. **Persist** — the binary blob `v2 | IV | tag/MAC | ciphertext` goes into a `BLOB` column, or is `base64_encode`d for text storage.
 5. **Decrypt** — the stored identifier picks the implementation, the prefix and length are checked, the tag/MAC is compared in constant time, and only then is the plaintext returned. Any failure raises `EncryptionException`.
 
 ---
@@ -244,7 +244,7 @@ Source: [`docs/lifecycle.svg`](./docs/lifecycle.svg)
 | Extension | `ext-gmp` (optional, **SM2** encryption/decryption and key generation) |
 | Composer | `pohoc/crypto-sm` (dependency; SM2/SM3/SM4 wrappers) |
 
-SM3 and SM4-CBC use OpenSSL's native implementations whenever the linked OpenSSL provides `sm3` / `sm4-cbc` (OpenSSL 1.1.1+). Otherwise they fall back to the pure-PHP implementations in `pohoc/crypto-sm` — byte-for-byte identical output, but far slower: the SM3 fallback is quadratic in memory (~490 MB and ~85 s for a single 1 MiB digest, versus ~4 MB at ~60 MB/s natively). CI runs the suite on both paths.
+SM3 uses OpenSSL's native `sm3` digest whenever the linked OpenSSL provides it (OpenSSL 1.1.1+); otherwise it falls back to the pure-PHP implementation in `pohoc/crypto-sm` — byte-for-byte identical output, but far slower (quadratic in memory: ~490 MB and ~85 s for a single 1 MiB digest, versus ~4 MB at ~60 MB/s natively). SM4-CBC requires OpenSSL's `sm4-cbc` cipher (OpenSSL 1.1.1+); there is no pure-PHP fallback.
 
 ## Installation
 
@@ -275,7 +275,7 @@ composer update erikwang2013/encryption
 ### From Git / Packagist (after release)
 
 ```bash
-composer require erikwang2013/encryption:^1.0
+composer require erikwang2013/encryption:^2.0
 ```
 
 (Push the repo to an accessible Git remote and Composer source, or publish on Packagist.)
@@ -402,7 +402,7 @@ $subKey = $hkdf->derive($ikm32, $salt, 32, 'app:v1');
 $kdfMgr = new KeyDerivationManager(new KeyDerivationRegistry($hkdf), 'hkdf-sha256');
 
 // Derive from user password (for password storage prefer password_hash / Argon2, etc.)
-$pbkdf2 = new Pbkdf2Sha256(iterations: 310_000);
+$pbkdf2 = new Pbkdf2Sha256(iterations: 600_000);
 $derived = $pbkdf2->deriveFromPassword('user password', random_bytes(16), 32);
 
 $pwdMgr = new PasswordBasedKdfManager(new PasswordBasedKdfRegistry($pbkdf2), 'pbkdf2-sha256');
@@ -421,11 +421,11 @@ use Erikwang2013\Encryption\Guomi\ZucEncryptor;
 $sm3 = new Sm3Hasher();
 $bin = $sm3->digest('data');
 
-$key16 = random_bytes(16);
-$sm4 = new Sm4CbcEncryptor($key16);
+$sm4Key = random_bytes(16);
+$sm4 = new Sm4CbcEncryptor($sm4Key);
 $blob = $sm4->encrypt('plaintext');
 
-$zuc = new ZucEncryptor($key16);
+$zuc = new ZucEncryptor(random_bytes(16));
 $blob2 = $zuc->encrypt('plaintext');
 
 // SM2: see asymmetric example above or Sm2EncryptionService
@@ -457,9 +457,9 @@ $v1 = EncryptionManagerFactory::fromMasterKey($master);                       //
 $v2 = EncryptionManagerFactory::fromMasterKey($master, 'aes-256-gcm', 'v2');  // corrected HMAC order
 ```
 
-Each MAC-based encryptor takes the same switch as a trailing optional argument — `new Sm4CbcEncryptor($key16, macDerivation: 'v2')`. An unknown scheme name throws `EncryptionException` instead of silently falling back to v1.
+Each MAC-based encryptor takes the same switch as a trailing optional argument — `new Sm4CbcEncryptor($sm4Key, macDerivation: 'v2')`. An unknown scheme name throws `EncryptionException` instead of silently falling back to v1.
 
-**Migration.** v1 and v2 derive *different* subkeys and MAC keys, so they are not interchangeable: a v2 manager cannot decrypt v1 ciphertext and a v1 manager cannot decrypt v2 ciphertext (MAC / authentication failure). There is no on-wire marker for the scheme — both write the same `v1` payload prefix — so during a migration a wrong-scheme read is indistinguishable from a tampered ciphertext: both surface as a MAC failure. Log the scheme used for each read while you migrate, and expect such failures to be scheme mismatches before you suspect corruption. Build both managers from the same master key and read-then-write:
+**Migration.** v1 and v2 derive *different* subkeys and MAC keys, so they are not interchangeable: a v2 manager cannot decrypt v1 ciphertext and a v1 manager cannot decrypt v2 ciphertext (MAC / authentication failure). There is no on-wire marker for the scheme — both write the same `v2` payload prefix — so during a migration a wrong-scheme read is indistinguishable from a tampered ciphertext: both surface as a MAC failure. Log the scheme used for each read while you migrate, and expect such failures to be scheme mismatches before you suspect corruption. Build both managers from the same master key and read-then-write:
 
 ```php
 $v1 = EncryptionManagerFactory::fromMasterKey($master);                       // read legacy data
@@ -470,7 +470,7 @@ $blob  = $v2->encrypt($plain, 'aes-256-cbc-hmac');                            //
 
 Re-encrypt stored data (sessions and tokens included) and retire the v1 manager once no v1 ciphertext remains. The master key itself does not change: switching the derivation scheme is not a key rotation.
 
-**Unrelated to the payload prefix.** The `v1` in the `v1 | IV | MAC | ciphertext` payload layout is a *ciphertext format* version, not this derivation scheme — the prefix stays `v1` under v2, and old blobs keep theirs. Do not rename it.
+**Unrelated to the payload prefix.** The `v2` in the `v2 | IV | MAC | ciphertext` payload layout is a *ciphertext format* version (its MAC also covers the algorithm name), not this derivation scheme — both derivation schemes write payload `v2`, and legacy `v1` blobs remain readable. Do not rename the prefix.
 
 ---
 
@@ -495,6 +495,7 @@ encryption/
 │   ├── Exception/                   EncryptionException,
 │   │                                UnsupportedNationalAlgorithmException
 │   ├── AbstractRegistry.php         identifier → implementation store, shared by registries
+│   ├── AbstractManager.php          shared manager base: registry + default identifier
 │   ├── EncryptorRegistry.php        AsymmetricCipherRegistry.php, HasherRegistry.php,
 │   │                                KeyDerivationRegistry.php, PasswordBasedKdfRegistry.php
 │   ├── EncryptionManager.php        AsymmetricCryptoManager.php, HashingManager.php,
@@ -563,7 +564,9 @@ Laravel’s API targets framework serialization and cookies; this library target
 2. **Algorithms**: prefer **AES-256-GCM** or **Sodium** for new systems; use **SM3/SM4/ZUC/SM2** where required; **HKDF** for subkey expansion; for **PBKDF2** password stretching, use sufficient iterations and random salt.
 3. **Transport**: still use TLS in transit; this library handles field-level crypto and digests.
 4. **Migration**: track `identifier` per algorithm version so old data can be decrypted and re-encrypted.
-5. **Found a vulnerability?** Report it privately — see [`SECURITY.md`](SECURITY.md).
+5. **Key separation**: derive a distinct key per algorithm (the factory already does); never pass one raw key to two encryptors. Legacy `v1` payloads are not bound to an algorithm—re-encrypt them to get `v2` binding.
+6. **SM2 side channel**: SM2 decryption uses the non-constant-time double-and-add point multiplication from `pohoc/crypto-sm`; for high-assurance or shared-host deployments prefer an HSM or an audited SM2 implementation.
+7. **Found a vulnerability?** Report it privately — see [`SECURITY.md`](SECURITY.md).
 
 ---
 

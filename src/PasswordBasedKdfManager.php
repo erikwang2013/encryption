@@ -9,20 +9,19 @@ declare(strict_types=1);
 namespace Erikwang2013\Encryption;
 
 use Erikwang2013\Encryption\Contract\PasswordBasedKdfInterface;
-use Erikwang2013\Encryption\Exception\EncryptionException;
 
 /**
  * 口令派生密钥门面（PBKDF2 等）。
+ *
+ * @extends AbstractManager<PasswordBasedKdfInterface, PasswordBasedKdfRegistry>
  */
-final class PasswordBasedKdfManager
+final class PasswordBasedKdfManager extends AbstractManager
 {
     public function __construct(
         private PasswordBasedKdfRegistry $registry,
-        private string $defaultIdentifier,
+        string $defaultIdentifier,
     ) {
-        if (!$registry->has($defaultIdentifier)) {
-            throw new EncryptionException(sprintf('Default password KDF "%s" is not registered.', $defaultIdentifier));
-        }
+        parent::__construct($defaultIdentifier);
     }
 
     public function defaultKdf(): PasswordBasedKdfInterface
@@ -42,16 +41,13 @@ final class PasswordBasedKdfManager
         return $this->registry;
     }
 
-    public function getDefaultIdentifier(): string
+    protected function defaultLabel(): string
     {
-        return $this->defaultIdentifier;
+        return 'password KDF';
     }
 
-    public function setDefaultIdentifier(string $identifier): void
+    protected function itemLabel(): string
     {
-        if (!$this->registry->has($identifier)) {
-            throw new EncryptionException(sprintf('Password KDF "%s" is not registered.', $identifier));
-        }
-        $this->defaultIdentifier = $identifier;
+        return 'Password KDF';
     }
 }

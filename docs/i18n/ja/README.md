@@ -168,7 +168,7 @@ export ENCRYPTION_MASTER_KEY="$(php -r 'echo base64_encode(random_bytes(32)), PH
 
 ## クイックスタート
 
-1. プロジェクトルートで `composer require erikwang2013/encryption:^1.0` を実行します（公開済みのバージョン制約に読み替えてください）。
+1. プロジェクトルートで `composer require erikwang2013/encryption:^2.0` を実行します（公開済みのバージョン制約に読み替えてください）。
 2. `php -v` が **8.0 以上**であることと、`openssl` が有効であることを確認します。`sodium-xchacha20` や SM2 を使う場合は、必要に応じて `sodium` および `gmp` 拡張をインストールしてください。
 3. `use Erikwang2013\Encryption\...` を記述し、[使い方](#使い方) で説明する `EncryptionManager`、ハッシュ、KDF などから必要なものを選びます。
 
@@ -213,14 +213,14 @@ export ENCRYPTION_MASTER_KEY="$(php -r 'echo base64_encode(random_bytes(32)), PH
 | 公開鍵暗号 | `sm2` | 呼び出しごとに公開鍵／秘密鍵の素材（16 進）を渡す。`ext-gmp` が必要 |
 | ハッシュ | `sha256`, `sm3` | 署名や完全性検証に用いる一方向ダイジェスト |
 | 鍵導出（IKM） | `hkdf-sha256` | 高エントロピーな鍵素材を用途別のサブキーに展開 |
-| パスワードベース KDF | `pbkdf2-sha256` | 人間が入力するパスワードの伸長（ランダムなソルト、既定 310,000 回の反復） |
+| パスワードベース KDF | `pbkdf2-sha256` | 人間が入力するパスワードの伸長（ランダムなソルト、既定 600,000 回の反復） |
 | 国密 | SM2 / SM3 / SM4 / ZUC | 同じコントラクトで扱う中国国密アルゴリズム。SM1 / SM7 / SM9 は `UnsupportedNationalAlgorithmException` を送出します |
 
 ---
 
 ## リクエストライフサイクル
 
-ブートストラップはプロセスごとに 1 回だけ実行され、暗号化と復号がリクエストごとのホットパスになります。各ペイロードにはバージョンプレフィックス（`v1`）が付くため、今日書き込んだ暗号文は鍵をローテーションした後も読み出せます。
+ブートストラップはプロセスごとに 1 回だけ実行され、暗号化と復号がリクエストごとのホットパスになります。各ペイロードにはバージョンプレフィックス（`v2`）が付くため、今日書き込んだ暗号文は鍵をローテーションした後も読み出せます。
 
 ![リクエストライフサイクル: 32 バイトのマスターキーを用意し、サブキーを導出して実装を登録し、ランダム IV で暗号化してバージョン付きブロブを保存したのち、解決・検証・復号します。さらにローテーションと障害モードも示します](./lifecycle.svg)
 
@@ -229,7 +229,7 @@ export ENCRYPTION_MASTER_KEY="$(php -r 'echo base64_encode(random_bytes(32)), PH
 1. **準備** — `.env` や KMS から 32 バイトのマスターキーを用意します。これ以外の長さはファクトリが拒否します。
 2. **導出と登録** — `EncryptionManagerFactory::fromMasterKey()` が HMAC-SHA256（アルゴリズムごとに異なる info ラベル）でアルゴリズムごとのサブキーを導出し、すべての暗号化実装を一度に登録します。
 3. **暗号化** — `$manager->encrypt($data, 'aes-256-gcm')`。呼び出しごとにランダムな IV／ナンスを生成し、暗号文に対してタグまたは MAC を計算します。
-4. **保存** — バイナリブロブ `v1 | IV | tag/MAC | ciphertext` を `BLOB` カラムに格納するか、テキストとして保存する場合は `base64_encode` します。
+4. **保存** — バイナリブロブ `v2 | IV | tag/MAC | ciphertext` を `BLOB` カラムに格納するか、テキストとして保存する場合は `base64_encode` します。
 5. **復号** — 保存された識別子が実装を選び、プレフィックスと長さを検証したうえでタグ／MAC を定数時間で比較し、その後にのみ平文を返します。いずれかの段階で失敗すると `EncryptionException` が送出されます。
 
 ---
@@ -244,7 +244,7 @@ export ENCRYPTION_MASTER_KEY="$(php -r 'echo base64_encode(random_bytes(32)), PH
 | 拡張モジュール | `ext-gmp`（任意、**SM2** の暗号化／復号と鍵生成） |
 | Composer | `pohoc/crypto-sm`（依存パッケージ。SM2/SM3/SM4 のラッパー） |
 
-SM3 と SM4-CBC は、リンクされた OpenSSL が `sm3` / `sm4-cbc` を提供する場合（OpenSSL 1.1.1 以降）、OpenSSL のネイティブ実装を使用します。提供しない場合は `pohoc/crypto-sm` の純 PHP 実装にフォールバックします。出力はバイト単位で同一ですが、はるかに低速です。SM3 のフォールバックはメモリ使用量が二乗で増え、1 MiB のダイジェスト 1 件に ~490 MB と ~85 s を要します（ネイティブでは ~4 MB・~60 MB/s）。CI は両方の経路でテストスイートを実行します。
+SM3 は、リンクされた OpenSSL が `sm3` を提供する場合（OpenSSL 1.1.1 以降）、OpenSSL のネイティブ実装を使用し、提供しない場合は `pohoc/crypto-sm` の純 PHP 実装にフォールバックします。出力はバイト単位で同一ですが、はるかに低速です（メモリ使用量が二乗で増え、1 MiB のダイジェスト 1 件に ~490 MB と ~85 s、ネイティブでは ~4 MB・~60 MB/s）。SM4-CBC は OpenSSL の `sm4-cbc` 暗号（OpenSSL 1.1.1 以降）を必要とし、純 PHP のフォールバックはありません。
 
 ## インストール
 
@@ -275,7 +275,7 @@ composer update erikwang2013/encryption
 ### Git / Packagist から（リリース後）
 
 ```bash
-composer require erikwang2013/encryption:^1.0
+composer require erikwang2013/encryption:^2.0
 ```
 
 （リポジトリをアクセス可能な Git リモート／Composer リポジトリに push するか、Packagist で公開してください。）
@@ -402,7 +402,7 @@ $subKey = $hkdf->derive($ikm32, $salt, 32, 'app:v1');
 $kdfMgr = new KeyDerivationManager(new KeyDerivationRegistry($hkdf), 'hkdf-sha256');
 
 // Derive from user password (for password storage prefer password_hash / Argon2, etc.)
-$pbkdf2 = new Pbkdf2Sha256(iterations: 310_000);
+$pbkdf2 = new Pbkdf2Sha256(iterations: 600_000);
 $derived = $pbkdf2->deriveFromPassword('user password', random_bytes(16), 32);
 
 $pwdMgr = new PasswordBasedKdfManager(new PasswordBasedKdfRegistry($pbkdf2), 'pbkdf2-sha256');
@@ -421,11 +421,11 @@ use Erikwang2013\Encryption\Guomi\ZucEncryptor;
 $sm3 = new Sm3Hasher();
 $bin = $sm3->digest('data');
 
-$key16 = random_bytes(16);
-$sm4 = new Sm4CbcEncryptor($key16);
+$sm4Key = random_bytes(16);
+$sm4 = new Sm4CbcEncryptor($sm4Key);
 $blob = $sm4->encrypt('plaintext');
 
-$zuc = new ZucEncryptor($key16);
+$zuc = new ZucEncryptor(random_bytes(16));
 $blob2 = $zuc->encrypt('plaintext');
 
 // SM2: see asymmetric example above or Sm2EncryptionService
@@ -457,9 +457,9 @@ $v1 = EncryptionManagerFactory::fromMasterKey($master);                       //
 $v2 = EncryptionManagerFactory::fromMasterKey($master, 'aes-256-gcm', 'v2');  // corrected HMAC order
 ```
 
-MAC を使う各暗号化器は、末尾の省略可能な引数として同じ切り替えを受け取ります — `new Sm4CbcEncryptor($key16, macDerivation: 'v2')`。未知のスキーム名は、暗黙に v1 へフォールバックせず `EncryptionException` を投げます。
+MAC を使う各暗号化器は、末尾の省略可能な引数として同じ切り替えを受け取ります — `new Sm4CbcEncryptor($sm4Key, macDerivation: 'v2')`。未知のスキーム名は、暗黙に v1 へフォールバックせず `EncryptionException` を投げます。
 
-**移行。** v1 と v2 は*異なる*サブキーと MAC キーを導出するため、互換性はありません。v2 のマネージャーは v1 の暗号文を復号できず、v1 のマネージャーは v2 の暗号文を復号できません（MAC / 認証の失敗）。スキームを示す情報はデータ上にありません — どちらも同じ `v1` ペイロードプレフィックスを書き込みます — そのため移行中は、スキーム違いの読み取りと改ざんされた暗号文を区別できず、いずれも MAC 失敗として現れます。移行中は読み取りごとに使用したスキームをログに記録し、こうした失敗は破損を疑う前にスキームの不一致を疑ってください。両方のマネージャーを同じマスターキーから構築し、読んでから書きます:
+**移行。** v1 と v2 は*異なる*サブキーと MAC キーを導出するため、互換性はありません。v2 のマネージャーは v1 の暗号文を復号できず、v1 のマネージャーは v2 の暗号文を復号できません（MAC / 認証の失敗）。スキームを示す情報はデータ上にありません — どちらも同じ `v2` ペイロードプレフィックスを書き込みます — そのため移行中は、スキーム違いの読み取りと改ざんされた暗号文を区別できず、いずれも MAC 失敗として現れます。移行中は読み取りごとに使用したスキームをログに記録し、こうした失敗は破損を疑う前にスキームの不一致を疑ってください。両方のマネージャーを同じマスターキーから構築し、読んでから書きます:
 
 ```php
 $v1 = EncryptionManagerFactory::fromMasterKey($master);                       // read legacy data
@@ -470,7 +470,7 @@ $blob  = $v2->encrypt($plain, 'aes-256-cbc-hmac');                            //
 
 保存済みデータ（セッションやトークンを含む）を再暗号化し、v1 の暗号文が残らなくなったら v1 マネージャーを退役させます。マスターキー自体は変わりません。導出スキームの切り替えは鍵のローテーションではありません。
 
-**ペイロードのプレフィックスとは無関係。** `v1 | IV | MAC | ciphertext` というペイロード構成の `v1` は*暗号文フォーマット*のバージョンであり、この導出スキームとは別物です — v2 でもプレフィックスは `v1` のままで、既存のブロブはそれぞれの値を保ちます。名前を変更しないでください。
+**ペイロードのプレフィックスとは無関係。** `v2 | IV | MAC | ciphertext` というペイロード構成の `v2` は*暗号文フォーマット*のバージョン（MAC はアルゴリズム名も対象）であり、この導出スキームとは別物です — どちらの導出スキームもペイロードを `v2` で書き込み、既存の `v1` ブロブも引き続き読み込めます。プレフィックスの名前を変更しないでください。
 
 ---
 
@@ -495,6 +495,7 @@ encryption/
 │   ├── Exception/                   EncryptionException、
 │   │                                UnsupportedNationalAlgorithmException
 │   ├── AbstractRegistry.php         識別子 → 実装のストア。各レジストリで共有
+│   ├── AbstractManager.php          shared manager base: registry + default identifier
 │   ├── EncryptorRegistry.php        AsymmetricCipherRegistry.php、HasherRegistry.php、
 │   │                                KeyDerivationRegistry.php、PasswordBasedKdfRegistry.php
 │   ├── EncryptionManager.php        AsymmetricCryptoManager.php、HashingManager.php、
@@ -563,7 +564,9 @@ Laravel の API はフレームワークのシリアライズや Cookie を対�
 2. **アルゴリズム**: 新規システムでは **AES-256-GCM** または **Sodium** を推奨します。必要な場面では **SM3/SM4/ZUC/SM2** を使用し、サブキーの展開には **HKDF** を用います。**PBKDF2** でパスワードを伸長する場合は、十分な反復回数とランダムなソルトを使用してください。
 3. **通信**: 通信経路では引き続き TLS を使用してください。本ライブラリが担うのはフィールド単位の暗号化とダイジェストです。
 4. **移行**: アルゴリズムのバージョンごとに `identifier` を記録し、古いデータを復号して再暗号化できるようにしてください。
-5. **脆弱性を見つけましたか?** 非公開で報告してください — [`SECURITY.md`](../../../SECURITY.md) を参照してください。
+5. **鍵の分離**: アルゴリズムごとに別の鍵を導出してください（ファクトリーはすでにそうしています）。同じ生の鍵を 2 つの暗号化器に渡さないでください。旧 `v1` ペイロードはアルゴリズムに結び付いていないため、再暗号化して `v2` の結び付きを得てください。
+6. **SM2 のサイドチャネル**: SM2 の復号は `pohoc/crypto-sm` の非定数時間 double-and-add 点乗算を使用します。高保証または共有ホストの環境では HSM または監査済みの SM2 実装を推奨します。
+7. **脆弱性を見つけましたか?** 非公開で報告してください — [`SECURITY.md`](../../../SECURITY.md) を参照してください。
 
 ---
 

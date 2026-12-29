@@ -75,7 +75,7 @@
     <line x1="60" y1="372" x2="225" y2="372" stroke="#E2E8F0"/>
     <text x="60" y="398" font-size="10.3" fill="#475569">バイナリブロブを BLOB カラムへ、</text>
     <text x="60" y="416" font-size="10.9" fill="#475569">テキスト保存時は base64 で。</text>
-    <text x="60" y="440" font-size="10" fill="#334155" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">v1 | IV | tag | ciphertext</text>
+    <text x="60" y="440" font-size="10" fill="#334155" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">v2 | IV | tag | ciphertext</text>
   </g>
   <line x1="245" y1="389" x2="272" y2="389" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#lcArw)"/>
   <g>
@@ -116,7 +116,7 @@
   <text x="40" y="492" font-size="11" fill="#94A3B8" letter-spacing="1">保守と障害モード</text>
   <rect x="40" y="504" width="440" height="112" rx="14" fill="#FFF7ED" stroke="#FDBA74"/>
   <text x="60" y="532" font-size="13.5" font-weight="700" fill="#9A3412">ローテーションと移行</text>
-  <circle cx="66" cy="554" r="2.5" fill="#F59E0B"/><text x="78" y="558" font-size="11" fill="#7C2D12">各レコードに識別子（と v1 プレフィックス）を保持</text>
+  <circle cx="66" cy="554" r="2.5" fill="#F59E0B"/><text x="78" y="558" font-size="11" fill="#7C2D12">各レコードに識別子（と v2 プレフィックス）を保持</text>
   <circle cx="66" cy="573" r="2.5" fill="#F59E0B"/><text x="78" y="577" font-size="11" fill="#7C2D12">古い鍵で復号し、新しい鍵で再暗号化</text>
   <circle cx="66" cy="592" r="2.5" fill="#F59E0B"/><text x="78" y="596" font-size="11" fill="#7C2D12">setDefaultIdentifier() で既定を切り替え。呼び出し側は変更不要</text>
 

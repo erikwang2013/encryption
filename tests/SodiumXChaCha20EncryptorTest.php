@@ -31,7 +31,9 @@ final class SodiumXChaCha20EncryptorTest extends TestCase
         $this->skipWithoutSodium();
         $key = random_bytes(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_KEYBYTES);
         $e = new SodiumXChaCha20Encryptor($key);
-        $parts = $this->splitBlob($e->encrypt('interop'), SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES, 0);
+        $blob = $e->encrypt('interop');
+        self::assertSame('v2', substr($blob, 0, 2));
+        $parts = $this->splitBlob($blob, SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES, 0);
         self::assertSame('interop', sodium_crypto_aead_xchacha20poly1305_ietf_decrypt($parts['ct'], '', $parts['iv'], $key));
     }
 

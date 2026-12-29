@@ -13,8 +13,8 @@ use Erikwang2013\Encryption\Exception\EncryptionException;
 use Erikwang2013\Encryption\Internal\EncryptThenMacBlob;
 
 /**
- * AES-256-CBC + HMAC-SHA256（encrypt-then-mac）；载荷格式：v1 | IV(16) | MAC(32) | Ciphertext。
- * 兼容旧环境；新系统优先用 AES-GCM 或 Sodium。
+ * AES-256-CBC + HMAC-SHA256（encrypt-then-mac）；载荷格式：v2 | IV(16) | MAC(32) | Ciphertext。
+ * MAC 覆盖算法标签；解密兼容旧 v1 载荷。兼容旧环境；新系统优先用 AES-GCM 或 Sodium。
  */
 final class OpenSslAes256CbcEncryptor implements EncryptorInterface
 {
@@ -23,7 +23,7 @@ final class OpenSslAes256CbcEncryptor implements EncryptorInterface
     public const IV_LEN = 16;
     public const MAC_LEN = 32;
     public const KEY_LEN = 32;
-    private const PREFIX = 'v1';
+    private const PREFIX = 'v2';
 
     public function __construct(
         private string $key,
@@ -59,7 +59,7 @@ final class OpenSslAes256CbcEncryptor implements EncryptorInterface
 
     public function decrypt(string $ciphertext): string
     {
-        [$iv, $mac, $ct] = $this->unpackAndVerify($ciphertext, self::PREFIX);
+        [$iv, $mac, $ct] = $this->unpackAndVerify($ciphertext);
         $plain = openssl_decrypt($ct, 'aes-256-cbc', $this->key, OPENSSL_RAW_DATA, $iv);
         if ($plain === false) {
             throw new EncryptionException('AES-256-CBC decryption failed.');
@@ -86,10 +86,5 @@ final class OpenSslAes256CbcEncryptor implements EncryptorInterface
     protected function macError(): string
     {
         return 'MAC verification failed.';
-    }
-
-    protected function macGenerationError(): string
-    {
-        return 'HMAC generation failed.';
     }
 }

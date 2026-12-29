@@ -144,7 +144,7 @@
     <text x="886" y="599.5">pbkdf2-sha256</text>
   </g>
   <g font-size="10.5" fill="#94A3B8" text-anchor="middle">
-    <text x="292" y="733" font-size="10.2">encrypt-then-MAC ब्लॉब · v1 | IV | tag/MAC | ciphertext</text>
+    <text x="292" y="733" font-size="10.2">encrypt-then-MAC ब्लॉब · v2 | IV | tag/MAC | ciphertext</text>
     <text x="490" y="588">ext-gmp आवश्यक</text>
     <text x="490" y="604" font-size="9.1">कुंजी/सिफ़रटेक्स्ट हेक्स में</text>
     <text x="688" y="622" font-size="9.3">32-बाइट डाइजेस्ट</text>
@@ -154,7 +154,7 @@
   <!-- ═══ factory rail ═══ -->
   <rect x="24" y="196" width="164" height="298" rx="12" fill="#FFF7ED" stroke="#FDBA74"/>
   <text x="38" y="222" font-size="12" font-weight="700" fill="#9A3412">EncryptionManager</text>
-  <text x="38" y="237" font-size="9.8" font-weight="700" fill="#9A3412">फ़ैक्टरी</text>
+  <text x="38" y="237" font-size="9.7" font-weight="700" fill="#9A3412">फ़ैक्टरी</text>
   <text x="38" y="258" font-size="9.5" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace" fill="#C2410C">fromMasterKey(</text>
   <text x="38" y="271" font-size="9.5" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace" fill="#C2410C">  $master32, $default)</text>
   <text x="38" y="294" font-size="9.4" fill="#7C2D12">हर एल्गोरिदम एक उपकुंजी</text>

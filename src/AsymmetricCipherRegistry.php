@@ -21,4 +21,9 @@ final class AsymmetricCipherRegistry extends AbstractRegistry
     {
         return 'Asymmetric cipher';
     }
+
+    protected function itemType(): string
+    {
+        return AsymmetricCipherInterface::class;
+    }
 }

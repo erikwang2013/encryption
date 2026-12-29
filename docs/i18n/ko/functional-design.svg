@@ -90,7 +90,7 @@
   <text x="435" y="411.5" font-size="11" fill="#92400E" text-anchor="middle" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">pbkdf2-sha256</text>
   <text x="382" y="444" font-size="11" fill="#475569">무작위 솔트와 고정된 반복 횟수로</text>
   <text x="382" y="458" font-size="11" fill="#475569">사람이 만든 비밀번호의 강도를</text>
-  <text x="382" y="472" font-size="11" fill="#475569">높입니다(생성자, 기본 310 000회).</text>
+  <text x="382" y="472" font-size="11" fill="#475569">높입니다(생성자, 기본 600 000회).</text>
   <text x="382" y="498" font-size="10.3" fill="#B45309">솔트는 비어 있으면 안 되며, 아니면 예외 발생.</text>
   <text x="382" y="512" font-size="10.4" fill="#475569">비밀번호 저장에는 Argon2를 권장합니다.</text>
 
@@ -120,7 +120,7 @@
   <text x="60" y="566" font-size="13.5" font-weight="700" fill="#0F172A">설계 원칙</text>
   <circle cx="66" cy="588" r="2.5" fill="#6366F1"/><text x="78" y="592" font-size="11" fill="#475569">기능마다 계약 하나</text>
   <circle cx="66" cy="607" r="2.5" fill="#6366F1"/><text x="78" y="611" font-size="11" fill="#475569">레지스트리는 식별자로 해석</text>
-  <circle cx="66" cy="626" r="2.5" fill="#6366F1"/><text x="78" y="630" font-size="11" fill="#475569">페이로드 접두사에 버전 부여(v1)</text>
+  <circle cx="66" cy="626" r="2.5" fill="#6366F1"/><text x="78" y="630" font-size="11" fill="#475569">페이로드 접두사에 버전 부여(v2)</text>
   <circle cx="66" cy="645" r="2.5" fill="#6366F1"/><text x="78" y="649" font-size="11" fill="#475569">프레임워크 결합 없음</text>
 
   <rect x="362" y="536" width="276" height="140" rx="14" fill="#FFFFFF" stroke="#CBD5E1"/>

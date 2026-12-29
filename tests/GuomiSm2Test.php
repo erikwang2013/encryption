@@ -98,20 +98,34 @@ final class GuomiSm2Test extends TestCase
         self::assertNotSame($a->getPublicKey(), $b->getPublicKey());
     }
 
-    public function testWrongPrivateKeyNeverYieldsPlaintextWhenGmpAvailable(): void
+    public function testStandardPrefixedKeyAndCiphertextRoundTripWhenGmpAvailable(): void
+    {
+        $this->skipWithoutGmp();
+        $pair = Sm2EncryptionService::generateKeyPairHex();
+        $plain = 'standard 04 prefix sm2';
+        $ct = Sm2EncryptionService::encrypt($plain, '04' . $pair->getPublicKey());
+        self::assertSame($plain, Sm2EncryptionService::decrypt('04' . $ct, $pair->getPrivateKey()));
+    }
+
+    public function testEncryptAcceptsStandardPrefixedPublicKeyFormatWithoutGmp(): void
+    {
+        $this->skipIfGmpLoaded();
+        try {
+            Sm2EncryptionService::encrypt('x', '04' . str_repeat('0', 128));
+            self::fail('SM2 requires ext-gmp.');
+        } catch (EncryptionException $e) {
+            self::assertSame('SM2 requires ext-gmp.', $e->getMessage());
+        }
+    }
+
+    public function testWrongPrivateKeyThrowsWhenGmpAvailable(): void
     {
         $this->skipWithoutGmp();
         $pair = Sm2EncryptionService::generateKeyPairHex();
         $other = Sm2EncryptionService::generateKeyPairHex();
-        $plain = 'wrong-key attempt';
-        $ct = Sm2EncryptionService::encrypt($plain, $pair->getPublicKey());
-        try {
-            $result = Sm2EncryptionService::decrypt($ct, $other->getPrivateKey());
-            self::assertNotSame($plain, $result);
-        } catch (EncryptionException $e) {
-            // vendor 库对 C3 校验失败抛 CryptoException，门面统一包装为 EncryptionException。
-            self::assertStringContainsStringIgnoringCase('fail', $e->getMessage());
-        }
+        $ct = Sm2EncryptionService::encrypt('wrong-key attempt', $pair->getPublicKey());
+        $this->expectException(EncryptionException::class);
+        Sm2EncryptionService::decrypt($ct, $other->getPrivateKey());
     }
 
     public function testEncryptRejectsMalformedPublicKey(): void

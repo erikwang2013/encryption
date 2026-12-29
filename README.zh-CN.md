@@ -168,7 +168,7 @@ export ENCRYPTION_MASTER_KEY="$(php -r 'echo base64_encode(random_bytes(32)), PH
 
 ## 快速开始
 
-1. 在业务项目根目录执行：`composer require erikwang2013/encryption:^1.0`（或你发布的版本约束）。
+1. 在业务项目根目录执行：`composer require erikwang2013/encryption:^2.0`（或你发布的版本约束）。
 2. 确认 `php -v` 为 **8.0+**，且已启用 `openssl`；若使用 `sodium-xchacha20` 或 SM2，按需安装 `sodium`、`gmp` 扩展。
 3. 在代码中 `use Erikwang2013\Encryption\...`，按下文「使用说明」选择 `EncryptionManager`、哈希或 KDF 等类即可。
 
@@ -213,14 +213,14 @@ export ENCRYPTION_MASTER_KEY="$(php -r 'echo base64_encode(random_bytes(32)), PH
 | 非对称加密 | `sm2` | 每次调用传入公钥/私钥（十六进制），需要 `ext-gmp` |
 | 哈希 | `sha256`、`sm3` | 单向摘要，用于签名与完整性校验 |
 | 密钥派生（IKM） | `hkdf-sha256` | 将高熵密钥材料扩展为按用途区分的子密钥 |
-| 口令派生密钥 | `pbkdf2-sha256` | 从人类口令拉伸密钥（随机盐，默认 310 000 次迭代） |
+| 口令派生密钥 | `pbkdf2-sha256` | 从人类口令拉伸密钥（随机盐，默认 600 000 次迭代） |
 | 国密 | SM2 / SM3 / SM4 / ZUC | 通过同一套契约调用；SM1 / SM7 / SM9 抛出 `UnsupportedNationalAlgorithmException` |
 
 ---
 
 ## 请求生命周期
 
-引导（bootstrap）每个进程只做一次，加解密才是每请求的热路径。每条密文都带版本前缀（`v1`），因此今天写入的数据在轮换密钥后仍可解密。
+引导（bootstrap）每个进程只做一次，加解密才是每请求的热路径。每条密文都带版本前缀（当前 `v2`，旧 `v1` 载荷仍可读），因此今天写入的数据在轮换密钥后仍可解密。
 
 ![请求生命周期图：主密钥 → 派生子密钥 → 注册实现 → 随机 IV 加密 → 落库 → 按标识解析 → 常量时间校验 → 解密，并给出轮换与异常分支](./docs/lifecycle.svg)
 
@@ -229,7 +229,7 @@ export ENCRYPTION_MASTER_KEY="$(php -r 'echo base64_encode(random_bytes(32)), PH
 1. **准备密钥**：从 `.env` 或 KMS 取 32 字节主密钥，长度不符会直接抛异常。
 2. **派生与注册**：`EncryptionManagerFactory::fromMasterKey()` 用 HMAC-SHA256（各算法使用不同 info 标签）派生一把子密钥，并一次性注册全部加密实现。
 3. **加密**：`$manager->encrypt($data, 'aes-256-gcm')`，每次调用生成新的随机 IV/nonce，并对密文计算 tag 或 MAC。
-4. **存储**：二进制载荷 `v1 | IV | tag/MAC | 密文` 存入 `BLOB` 字段，文本场景可先 `base64_encode`。
+4. **存储**：二进制载荷 `v2 | IV | tag/MAC | 密文` 存入 `BLOB` 字段，文本场景可先 `base64_encode`。
 5. **解密**：存储的算法标识决定用哪个实现，随后校验前缀与长度、以常量时间比对 tag/MAC，最后返回明文；任一环节失败都抛 `EncryptionException`。
 
 ---
@@ -273,7 +273,7 @@ composer update erikwang2013/encryption
 ### 从 Git / Packagist（发布后）
 
 ```bash
-composer require erikwang2013/encryption:^1.0
+composer require erikwang2013/encryption:^2.0
 ```
 
 （需将本库推送到可访问的 Git 仓库并配置 Composer 源，或发布到 Packagist。）
@@ -400,7 +400,7 @@ $subKey = $hkdf->derive($ikm32, $salt, 32, 'app:v1');
 $kdfMgr = new KeyDerivationManager(new KeyDerivationRegistry($hkdf), 'hkdf-sha256');
 
 // 从用户口令派生密钥（存储密码哈希时请改用 password_hash / Argon2 等专用 API）
-$pbkdf2 = new Pbkdf2Sha256(iterations: 310_000);
+$pbkdf2 = new Pbkdf2Sha256(iterations: 600_000);
 $derived = $pbkdf2->deriveFromPassword('用户口令', random_bytes(16), 32);
 
 $pwdMgr = new PasswordBasedKdfManager(new PasswordBasedKdfRegistry($pbkdf2), 'pbkdf2-sha256');
@@ -419,11 +419,11 @@ use Erikwang2013\Encryption\Guomi\ZucEncryptor;
 $sm3 = new Sm3Hasher();
 $bin = $sm3->digest('数据');
 
-$key16 = random_bytes(16);
-$sm4 = new Sm4CbcEncryptor($key16);
+$sm4Key = random_bytes(16);
+$sm4 = new Sm4CbcEncryptor($sm4Key);
 $blob = $sm4->encrypt('明文');
 
-$zuc = new ZucEncryptor($key16);
+$zuc = new ZucEncryptor(random_bytes(16));
 $blob2 = $zuc->encrypt('明文');
 
 // SM2：见上文非对称示例或 Sm2EncryptionService
@@ -455,9 +455,9 @@ $v1 = EncryptionManagerFactory::fromMasterKey($master);                        /
 $v2 = EncryptionManagerFactory::fromMasterKey($master, 'aes-256-gcm', 'v2');   // 修正 HMAC 参数顺序
 ```
 
-单个加密器同样支持末尾可选参数 `macDerivation: 'v2'`：`new Sm4CbcEncryptor($key16, macDerivation: 'v2')`。未知方案名会抛 `EncryptionException`，不会静默按 v1 处理。
+单个加密器同样支持末尾可选参数 `macDerivation: 'v2'`：`new Sm4CbcEncryptor($sm4Key, macDerivation: 'v2')`。未知方案名会抛 `EncryptionException`，不会静默按 v1 处理。
 
-**迁移步骤**：v1 与 v2 派生出**不同**的子密钥与 MAC 密钥，二者不可互换——v2 管理器解不开 v1 密文，v1 管理器也解不开 v2 密文（MAC／认证失败）。两种方案的密文在载荷上无法区分（前缀都是 `v1`），因此迁移期间「用错方案去读」与「密文被篡改」表现完全一样，都是 MAC 校验失败：迁移时请记录每次读取所用方案，遇到这类失败先排查方案不匹配，再怀疑数据损坏。用同一把主密钥同时构造两个管理器，先读后写：
+**迁移步骤**：v1 与 v2 派生出**不同**的子密钥与 MAC 密钥，二者不可互换——v2 管理器解不开 v1 密文，v1 管理器也解不开 v2 密文（MAC／认证失败）。两种方案的密文在载荷上无法区分（前缀都是 `v2`），因此迁移期间「用错方案去读」与「密文被篡改」表现完全一样，都是 MAC 校验失败：迁移时请记录每次读取所用方案，遇到这类失败先排查方案不匹配，再怀疑数据损坏。用同一把主密钥同时构造两个管理器，先读后写：
 
 ```php
 $v1 = EncryptionManagerFactory::fromMasterKey($master);                          // 读历史数据
@@ -468,7 +468,7 @@ $blob  = $v2->encrypt($plain, 'aes-256-cbc-hmac');                              
 
 逐步重写存量数据（含会话、令牌等），确认不再有任何 v1 密文后再下线 v1 管理器。主密钥本身不用换：切换派生方案不等于轮换密钥。
 
-**与载荷前缀无关**：载荷格式 `v1 | IV | MAC | 密文` 里的 `v1` 是**密文格式版本**，与本文的派生方案无关；v2 派生方案下前缀仍是 `v1`，历史数据的前缀也不变，请勿改名。
+**与载荷前缀无关**：载荷格式 `v2 | IV | MAC | 密文` 里的 `v2` 是**密文格式版本**（其 MAC 同时覆盖算法名，同一把密钥不能解开另一算法的密文），与本文的派生方案无关；两种派生方案写入的载荷前缀都是 `v2`，旧 `v1` 载荷仍可读取。请勿改名。
 
 ---
 
@@ -493,6 +493,7 @@ encryption/
 │   ├── Exception/                   EncryptionException、
 │   │                                UnsupportedNationalAlgorithmException
 │   ├── AbstractRegistry.php         标识 → 实现的存储基类，各注册表共用
+│   ├── AbstractManager.php          门面公共基类：注册表与默认标识
 │   ├── EncryptorRegistry.php        AsymmetricCipherRegistry.php、HasherRegistry.php、
 │   │                                KeyDerivationRegistry.php、PasswordBasedKdfRegistry.php
 │   ├── EncryptionManager.php        AsymmetricCryptoManager.php、HashingManager.php、
@@ -561,6 +562,9 @@ Laravel 封装主要用于框架内序列化与 Cookie 等；本库面向**显�
 2. **算法**：新系统优先 **AES-256-GCM** 或 **Sodium**；国密用 **SM3/SM4/ZUC/SM2**；**HKDF** 用于子密钥扩展，**PBKDF2** 仅作口令拉伸时需足够迭代与随机盐。
 3. **传输**：仍建议使用 TLS；本库提供字段级加解密与摘要。
 4. **迁移**：用 `identifier` 区分算法版本，便于解密旧数据后重加密。
+5. **密钥隔离**：每个算法使用独立密钥（工厂已派生）；不要把同一把原始密钥传给两个加密器——旧 `v1` 载荷未绑定算法，应重加密升级为 `v2`。
+6. **SM2 侧信道**：SM2 解密使用 `pohoc/crypto-sm` 非常时间 double-and-add 点乘；高保证或共置主机场景建议使用 HSM 或经审计的 SM2 实现。
+7. **发现漏洞？** 请私下报告 —— 见 [`SECURITY.md`](SECURITY.md)。
 
 ---
 

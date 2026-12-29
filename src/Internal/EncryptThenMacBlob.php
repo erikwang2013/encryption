@@ -14,6 +14,9 @@ use Erikwang2013\Encryption\Exception\EncryptionException;
  * 加密后计算 HMAC-SHA256（encrypt-then-mac）并打包/校验载荷的公共逻辑。
  * 使用方需提供 self::PREFIX、self::IV_LEN、self::MAC_LEN、private $key 与 label()；
  * 可选覆写 macKeyScheme() 切换到修正后的 v2 MAC 密钥派生（默认 'v1' 不变）。
+ *
+ * 载荷格式：v2 | IV | MAC | 密文，MAC 输入含算法标签（label），同一密钥跨算法不可互认；
+ * 解密同时兼容旧版 v1 载荷（MAC 不含标签），历史数据仍可读取。
  */
 trait EncryptThenMacBlob
 {
@@ -53,12 +56,14 @@ trait EncryptThenMacBlob
         }
     }
 
+    private function macInput(string $iv, string $ct): string
+    {
+        return $this->label() . "\0" . $iv . $ct;
+    }
+
     private function packWithMac(string $iv, string $ct): string
     {
-        $mac = hash_hmac('sha256', $iv . $ct, $this->macKey(), true);
-        if (strlen($mac) !== self::MAC_LEN) {
-            throw new EncryptionException($this->macGenerationError());
-        }
+        $mac = hash_hmac('sha256', $this->macInput($iv, $ct), $this->macKey(), true);
 
         return self::PREFIX . $iv . $mac . $ct;
     }
@@ -66,9 +71,15 @@ trait EncryptThenMacBlob
     /**
      * @return array{0: string, 1: string, 2: string} [iv, mac, ct]
      */
-    private function unpackAndVerify(string $ciphertext, string $prefix): array
+    private function unpackAndVerify(string $ciphertext): array
     {
-        if (!str_starts_with($ciphertext, $prefix)) {
+        if (str_starts_with($ciphertext, self::PREFIX)) {
+            $prefix = self::PREFIX;
+            $labelBound = true;
+        } elseif (str_starts_with($ciphertext, 'v1')) {
+            $prefix = 'v1';
+            $labelBound = false;
+        } else {
             throw new EncryptionException($this->prefixError());
         }
         $blob = substr($ciphertext, strlen($prefix));
@@ -78,7 +89,8 @@ trait EncryptThenMacBlob
         $iv = substr($blob, 0, self::IV_LEN);
         $mac = substr($blob, self::IV_LEN, self::MAC_LEN);
         $ct = substr($blob, self::IV_LEN + self::MAC_LEN);
-        $expected = hash_hmac('sha256', $iv . $ct, $this->macKey(), true);
+        $input = $labelBound ? $this->macInput($iv, $ct) : $iv . $ct;
+        $expected = hash_hmac('sha256', $input, $this->macKey(), true);
         if (!hash_equals($expected, $mac)) {
             throw new EncryptionException($this->macError());
         }
@@ -104,10 +116,5 @@ trait EncryptThenMacBlob
     protected function macError(): string
     {
         return sprintf('%s MAC verification failed.', $this->label());
-    }
-
-    protected function macGenerationError(): string
-    {
-        return sprintf('%s HMAC generation failed.', $this->label());
     }
 }

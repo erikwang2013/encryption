@@ -9,20 +9,19 @@ declare(strict_types=1);
 namespace Erikwang2013\Encryption;
 
 use Erikwang2013\Encryption\Contract\AsymmetricCipherInterface;
-use Erikwang2013\Encryption\Exception\EncryptionException;
 
 /**
  * 非对称加解密门面：按标识选择实现（如 sm2）。
+ *
+ * @extends AbstractManager<AsymmetricCipherInterface, AsymmetricCipherRegistry>
  */
-final class AsymmetricCryptoManager
+final class AsymmetricCryptoManager extends AbstractManager
 {
     public function __construct(
         private AsymmetricCipherRegistry $registry,
-        private string $defaultIdentifier,
+        string $defaultIdentifier,
     ) {
-        if (!$registry->has($defaultIdentifier)) {
-            throw new EncryptionException(sprintf('Default asymmetric cipher "%s" is not registered.', $defaultIdentifier));
-        }
+        parent::__construct($defaultIdentifier);
     }
 
     public function encrypt(string $plaintext, string $publicKey, ?string $identifier = null): string
@@ -49,16 +48,13 @@ final class AsymmetricCryptoManager
         return $this->registry->get($this->defaultIdentifier);
     }
 
-    public function getDefaultIdentifier(): string
+    protected function defaultLabel(): string
     {
-        return $this->defaultIdentifier;
+        return 'asymmetric cipher';
     }
 
-    public function setDefaultIdentifier(string $identifier): void
+    protected function itemLabel(): string
     {
-        if (!$this->registry->has($identifier)) {
-            throw new EncryptionException(sprintf('Asymmetric cipher "%s" is not registered.', $identifier));
-        }
-        $this->defaultIdentifier = $identifier;
+        return 'Asymmetric cipher';
     }
 }

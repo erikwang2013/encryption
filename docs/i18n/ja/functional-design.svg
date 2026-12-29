@@ -90,7 +90,7 @@
   <text x="435" y="411.5" font-size="11" fill="#92400E" text-anchor="middle" font-family="'Noto Sans Mono', 'DejaVu Sans Mono', 'Liberation Mono', monospace">pbkdf2-sha256</text>
   <text x="382" y="444" font-size="11" fill="#475569">人間が入力するパスワードを</text>
   <text x="382" y="458" font-size="11" fill="#475569">ランダムなソルトと固定の反復回数で</text>
-  <text x="382" y="472" font-size="10.4" fill="#475569">（コンストラクタ、既定 310,000 回）。</text>
+  <text x="382" y="472" font-size="10.4" fill="#475569">（コンストラクタ、既定 600,000 回）。</text>
   <text x="382" y="498" font-size="11" fill="#B45309">ソルトが空なら例外を送出。</text>
   <text x="382" y="512" font-size="11" fill="#475569">パスワード保存には Argon2 を推奨。</text>
 
@@ -120,7 +120,7 @@
   <text x="60" y="566" font-size="13.5" font-weight="700" fill="#0F172A">設計原則</text>
   <circle cx="66" cy="588" r="2.5" fill="#6366F1"/><text x="78" y="592" font-size="10.6" fill="#475569">機能ごとに 1 つのコントラクト</text>
   <circle cx="66" cy="607" r="2.5" fill="#6366F1"/><text x="78" y="611" font-size="11" fill="#475569">レジストリは識別子で解決</text>
-  <circle cx="66" cy="626" r="2.5" fill="#6366F1"/><text x="78" y="630" font-size="11" fill="#475569">ペイロードのプレフィックスは v1</text>
+  <circle cx="66" cy="626" r="2.5" fill="#6366F1"/><text x="78" y="630" font-size="11" fill="#475569">ペイロードのプレフィックスは v2</text>
   <circle cx="66" cy="645" r="2.5" fill="#6366F1"/><text x="78" y="649" font-size="11" fill="#475569">フレームワーク依存ゼロ</text>
 
   <rect x="362" y="536" width="276" height="140" rx="14" fill="#FFFFFF" stroke="#CBD5E1"/>

@@ -9,20 +9,19 @@ declare(strict_types=1);
 namespace Erikwang2013\Encryption;
 
 use Erikwang2013\Encryption\Contract\HasherInterface;
-use Erikwang2013\Encryption\Exception\EncryptionException;
 
 /**
  * 杂凑门面：默认算法 + 按标识切换。
+ *
+ * @extends AbstractManager<HasherInterface, HasherRegistry>
  */
-final class HashingManager
+final class HashingManager extends AbstractManager
 {
     public function __construct(
         private HasherRegistry $registry,
-        private string $defaultIdentifier,
+        string $defaultIdentifier,
     ) {
-        if (!$registry->has($defaultIdentifier)) {
-            throw new EncryptionException(sprintf('Default hasher "%s" is not registered.', $defaultIdentifier));
-        }
+        parent::__construct($defaultIdentifier);
     }
 
     public function digest(string $data, ?string $identifier = null): string
@@ -49,16 +48,13 @@ final class HashingManager
         return $this->registry->get($this->defaultIdentifier);
     }
 
-    public function getDefaultIdentifier(): string
+    protected function defaultLabel(): string
     {
-        return $this->defaultIdentifier;
+        return 'hasher';
     }
 
-    public function setDefaultIdentifier(string $identifier): void
+    protected function itemLabel(): string
     {
-        if (!$this->registry->has($identifier)) {
-            throw new EncryptionException(sprintf('Hasher "%s" is not registered.', $identifier));
-        }
-        $this->defaultIdentifier = $identifier;
+        return 'Hasher';
     }
 }

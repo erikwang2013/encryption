@@ -21,4 +21,9 @@ final class PasswordBasedKdfRegistry extends AbstractRegistry
     {
         return 'Password KDF';
     }
+
+    protected function itemType(): string
+    {
+        return PasswordBasedKdfInterface::class;
+    }
 }

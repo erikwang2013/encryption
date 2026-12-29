@@ -12,14 +12,15 @@ use Erikwang2013\Encryption\Contract\EncryptorInterface;
 use Erikwang2013\Encryption\Exception\EncryptionException;
 
 /**
- * AES-256-GCM（OpenSSL），认证加密；载荷格式：v1 | IV(12) | Tag(16) | Ciphertext。
+ * AES-256-GCM（OpenSSL），认证加密；载荷格式：v2 | IV(12) | Tag(16) | Ciphertext。
+ * 解密兼容旧 v1 载荷。
  */
 final class Aes256GcmEncryptor implements EncryptorInterface
 {
     public const IV_LEN = 12;
     public const TAG_LEN = 16;
     public const KEY_LEN = 32;
-    private const PREFIX = 'v1';
+    private const PREFIX = 'v2';
 
     public function __construct(
         private string $key,
@@ -58,7 +59,7 @@ final class Aes256GcmEncryptor implements EncryptorInterface
 
     public function decrypt(string $ciphertext): string
     {
-        if (!str_starts_with($ciphertext, self::PREFIX)) {
+        if (!str_starts_with($ciphertext, self::PREFIX) && !str_starts_with($ciphertext, 'v1')) {
             throw new EncryptionException('Invalid ciphertext prefix for AES-256-GCM.');
         }
         $blob = substr($ciphertext, strlen(self::PREFIX));

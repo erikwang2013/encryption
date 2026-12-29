@@ -21,4 +21,9 @@ final class EncryptorRegistry extends AbstractRegistry
     {
         return 'Encryptor';
     }
+
+    protected function itemType(): string
+    {
+        return EncryptorInterface::class;
+    }
 }

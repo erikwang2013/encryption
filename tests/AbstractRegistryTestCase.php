@@ -80,4 +80,12 @@ abstract class AbstractRegistryTestCase extends TestCase
         $registry = $this->makeRegistry($item);
         $this->assertCustomIdentifierResolved($registry, $item);
     }
+
+    public function testWrongTypeRegistrationThrows(): void
+    {
+        $registry = $this->makeRegistry();
+        $this->expectException(EncryptionException::class);
+        $this->expectExceptionMessage(sprintf('%s must implement ', $this->itemName()));
+        $registry->register(new \stdClass());
+    }
 }

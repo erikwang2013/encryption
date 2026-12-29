@@ -21,7 +21,9 @@ jobs:
       matrix:
         # 声明支持 ^8.0，就必须在 8.0 上真跑一遍：SM2 的反射调用、
         # 以及任何 8.1+ 专属语法都只会在最低版本上暴露。
-        php: ['8.0', '8.1', '8.2', '8.3', '8.4']
+        # 8.5 / 8.6 是最新版本，用来提前暴露新版本弃用告警（如 PHP 8.6 的
+        # finally 返回、trim 默认字符、unpack 端序等变更）。
+        php: ['8.0', '8.1', '8.2', '8.3', '8.4', '8.5', '8.6']
     steps:
       - uses: actions/checkout@v4
 
@@ -52,8 +54,9 @@ jobs:
 
       - uses: shivammathur/setup-php@v2
         with:
-          # 静态分析不随 PHP 版本变化（phpstan.neon 里钉了 phpVersion: 80000），
-          # 因此不进矩阵，单版本跑一次；mbstring 供 i18n 校验生成 Unicode 锚点。
+          # 静态分析不随 PHP 运行版本变化（phpstan.neon 里钉了 phpVersion: 80000 按最低
+          # 支持版本检查），因此不进矩阵，单版本跑一次；mbstring 供 i18n 校验生成 Unicode 锚点。
+          # 运行环境可用 CI 中任一版本（本地验证为 8.5.6；phpstan.neon 的基线仅按 80000 生成）。
           php-version: '8.3'
           extensions: mbstring
           coverage: none

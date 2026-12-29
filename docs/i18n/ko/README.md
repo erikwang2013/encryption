@@ -61,12 +61,12 @@ PHP 생태계의 암호화 기능은 파편화되어 있습니다. Laravel은 �
 
 이 패키지는 어떤 웹 프레임워크에도 **의존하지 않습니다**. 클래스와 오토로딩만 담긴 Composer 라이브러리로 배포됩니다. 애플리케이션에서 `composer require erikwang2013/encryption`을 실행하기만 하면 되며, 라우팅·컨테이너·설정은 관계가 없습니다.
 
-**PHP ≥ 8.0**과 [요구 사항](#요구-사항)에 나열된 확장/의존성이 필요합니다. 이를 갖추면 다음 프레임워크 버전에서 사용할 수 있습니다(각 프레임워크 자체의 암호화 API와 함께 쓰며, 필요에 따라 `EncryptionManager` 등을 주입합니다).
+**PHP ≥ 8.0**과 [요구 사항](#요구-사항)에 나열된 확장/의존성이 필요합니다. 이를 갖추면 다음 프레임워크 버전에서 사용할 수 있습니다(각 프레임워크 자체의 암호화 API와 함께 쓰며, 필요에 따라 `EncryptionManager` 등을 주입합니다). CI는 **PHP 8.0–8.6**(8.5, 8.6 포함)에서 전체 테스트 스위트를 실행합니다.
 
 | 프레임워크 | 비고 |
 |-----------|--------|
 | **Laravel** 7 / 8 / 9 / 10 / 11 | **PHP 8.0+** 런타임에 설치하세요. 아직 PHP 7.x에서 도는 Laravel 7만 이 패키지의 제약을 충족하지 못하므로, 먼저 PHP를 업그레이드해야 합니다. |
-| **ThinkPHP** 6 / 8 | 애플리케이션의 표준 `composer.json` `require`에 패키지를 추가하세요. |
+| **ThinkPHP** 6 / 8 | 애플리케이션의 표준 `composer.json` `require`에 패키지를 추가하세요. PHP 8.5/8.6의 깨끗한 ThinkPHP 8 앱에서 검증했습니다(`php think service:discover` 종료 코드 0). |
 | **Hyperf** 2 / 3 | 서비스의 `composer.json`에 추가하고, Hyperf에서 평소 하듯 `config`에 싱글턴을 등록하거나 팩토리를 사용하세요. |
 | **webman** 1 / 2 | 프로젝트 루트에서 `composer require`로 설치하고, 비즈니스 클래스나 `support` 헬퍼에서 사용하세요. |
 
@@ -103,12 +103,18 @@ function app_encryption_manager(): \Erikwang2013\Encryption\EncryptionManager
 {
     static $mgr = null;
     if ($mgr === null) {
-        $master = base64_decode(config('app.master_key'), true);
+        $raw = config('app.master_key');
+        $master = is_string($raw) ? base64_decode($raw, true) : false;
+        if ($master === false || strlen($master) !== 32) {
+            throw new \RuntimeException('Invalid 32-byte master key.');
+        }
         $mgr = EncryptionManagerFactory::fromMasterKey($master, 'aes-256-gcm');
     }
     return $mgr;
 }
 ```
+
+PHP 8.5/8.6의 깨끗한 ThinkPHP 8 앱에서 검증했습니다: `composer require` 후 `php think service:discover`가 종료 코드 0으로 끝나고, `app_encryption_manager()`가 `EncryptionManager`를 정상적으로 해석합니다. 이 패키지는 Composer 자동 로드에 전역 헬퍼 함수를 등록하지 않으므로 ThinkPHP의 `app()`, `env()`, `config()`, `event()`, `base_path()` 헬퍼와 충돌하지 않습니다.
 
 `app\service` 아래에 `EncryptionService`를 정의하고 컨트롤러에 주입하면 테스트에서 목(mock)으로 바꾸기가 더 쉽습니다.
 
@@ -238,7 +244,7 @@ export ENCRYPTION_MASTER_KEY="$(php -r 'echo base64_encode(random_bytes(32)), PH
 
 | 항목 | 설명 |
 |------|---------|
-| PHP | `^8.0`(위 프레임워크와 함께 쓸 때는 이 제약이 우선합니다) |
+| PHP | `^8.0`(위 프레임워크와 함께 쓸 때는 이 제약이 우선하며, CI에서 PHP 8.0–8.6을 검증합니다) |
 | 확장 | `ext-openssl`(필수) |
 | 확장 | `ext-sodium`(선택, `sodium-xchacha20`용) |
 | 확장 | `ext-gmp`(선택, **SM2** 암호화/복호화 및 키 생성) |
@@ -513,7 +519,7 @@ encryption/
 │   │                                다이어그램 현지화 사본 포함 (+ labels/*.json)
 ├── examples/plain-php/              실행 가능한 바닐라 PHP 통합 (부트스트랩 + 데모)
 ├── scripts/i18n-build-svg.php       레이블 사전에서 docs/i18n/<lang>/*.svg 생성
-├── .github/workflows/tests.yml      CI에서 PHP 8.0–8.4 phpunit 실행 (gmp + sodium)
+├── .github/workflows/tests.yml      CI에서 PHP 8.0–8.6 phpunit 실행 (gmp + sodium)
 ├── composer.json                    psr-4 오토로드, PHP ^8.0, phpunit 개발 의존성
 ├── phpunit.xml.dist
 ├── SECURITY.md                      취약점 제보 정책
@@ -580,6 +586,8 @@ composer test
 ```
 
 `./vendor/bin/phpunit tests/`와 같습니다. `phpunit.xml`을 추가한다면 `composer.json`의 `test` 스크립트가 그 파일을 가리키도록 하세요.
+
+현재 테스트 스위트는 **267개 테스트 / 4635개 어설션**(CI와 동일하게 `ext-gmp`·`ext-sodium` 활성)이며 PHP 8.0–8.6(PHP 8.5.6, PHP 8.6.1 포함)에서 통과합니다. `ext-gmp`가 있으면 GMP 부재 가드 동작을 검증하는 5개 테스트가 건너뛰어지고, `ext-gmp`가 없으면 GMP가 필요한 SM2 테스트가 대신 건너뛰어집니다(총 9개 건너뜀).
 
 ---
 

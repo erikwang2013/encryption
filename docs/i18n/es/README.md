@@ -61,12 +61,12 @@ El panorama criptográfico de PHP está fragmentado: Laravel trae su propio `Cry
 
 Este paquete **no depende** de ningún framework web. Se distribuye como una biblioteca Composer con clases y autocarga, nada más. En tu aplicación, ejecuta `composer require erikwang2013/encryption`; el enrutado, el contenedor y la configuración son irrelevantes.
 
-Necesitas **PHP ≥ 8.0** y las extensiones/dependencias que figuran en [Requisitos](#requisitos). Con eso funcionan las siguientes versiones de framework (junto a las API criptográficas propias de cada uno; inyecta `EncryptionManager` u otros gestores según los necesites):
+Necesitas **PHP ≥ 8.0** y las extensiones/dependencias que figuran en [Requisitos](#requisitos). Con eso funcionan las siguientes versiones de framework (junto a las API criptográficas propias de cada uno; inyecta `EncryptionManager` u otros gestores según los necesites): La CI ejecuta toda la suite de pruebas en **PHP 8.0–8.6** (incluidos 8.5 y 8.6).
 
 | Framework | Notas |
 |-----------|--------|
 | **Laravel** 7 / 8 / 9 / 10 / 11 | Instálalo en un entorno **PHP 8.0+**. Solo Laravel 7 sobre PHP 7.x queda por debajo de la restricción de este paquete: actualiza PHP primero. |
-| **ThinkPHP** 6 / 8 | Añade el paquete al `require` del `composer.json` estándar de la aplicación. |
+| **ThinkPHP** 6 / 8 | Añade el paquete al `require` del `composer.json` estándar de la aplicación. Verificado en una aplicación ThinkPHP 8 limpia con PHP 8.5/8.6 (`php think service:discover` termina con código 0). |
 | **Hyperf** 2 / 3 | Requiérelo en el `composer.json` del servicio; registra un singleton en `config` o una factoría como sueles hacer en Hyperf. |
 | **webman** 1 / 2 | `composer require` en la raíz del proyecto; úsalo desde clases de negocio o desde los helpers de `support`. |
 
@@ -103,12 +103,18 @@ function app_encryption_manager(): \Erikwang2013\Encryption\EncryptionManager
 {
     static $mgr = null;
     if ($mgr === null) {
-        $master = base64_decode(config('app.master_key'), true);
+        $raw = config('app.master_key');
+        $master = is_string($raw) ? base64_decode($raw, true) : false;
+        if ($master === false || strlen($master) !== 32) {
+            throw new \RuntimeException('Invalid 32-byte master key.');
+        }
         $mgr = EncryptionManagerFactory::fromMasterKey($master, 'aes-256-gcm');
     }
     return $mgr;
 }
 ```
+
+Verificado en una aplicación ThinkPHP 8 limpia con PHP 8.5/8.6: tras `composer require`, `php think service:discover` termina con código 0 y `app_encryption_manager()` resuelve `EncryptionManager`. El paquete no registra funciones auxiliares globales en el autoload de Composer, por lo que no colisiona con los helpers de ThinkPHP `app()`, `env()`, `config()`, `event()` ni `base_path()`.
 
 También puedes definir `EncryptionService` bajo `app\service` e inyectarlo en los controladores para facilitar el uso de dobles en las pruebas.
 
@@ -238,7 +244,7 @@ Fuente: [`docs/lifecycle.svg`](./lifecycle.svg)
 
 | Elemento | Detalles |
 |------|---------|
-| PHP | `^8.0` (combinado con los frameworks de arriba, esta restricción manda) |
+| PHP | `^8.0` (combinado con los frameworks de arriba, esta restricción manda; probado en CI con PHP 8.0–8.6) |
 | Extensión | `ext-openssl` (obligatoria) |
 | Extensión | `ext-sodium` (opcional, para `sodium-xchacha20`) |
 | Extensión | `ext-gmp` (opcional, cifrado/descifrado **SM2** y generación de claves) |
@@ -513,7 +519,7 @@ encryption/
 │   │                                copias localizadas de los diagramas (+ labels/*.json)
 ├── examples/plain-php/              integración Vanilla PHP ejecutable (bootstrap + demo)
 ├── scripts/i18n-build-svg.php       genera docs/i18n/<lang>/*.svg desde los diccionarios de etiquetas
-├── .github/workflows/tests.yml      phpunit en PHP 8.0–8.4 en CI (gmp + sodium)
+├── .github/workflows/tests.yml      phpunit en PHP 8.0–8.6 en CI (gmp + sodium)
 ├── composer.json                    autocarga psr-4, PHP ^8.0, phpunit como dependencia de desarrollo
 ├── phpunit.xml.dist
 ├── SECURITY.md                      política de divulgación de vulnerabilidades
@@ -580,6 +586,8 @@ composer test
 ```
 
 Equivale a `./vendor/bin/phpunit tests/`. Si añades un `phpunit.xml`, apunta a él el script `test` de `composer.json`.
+
+La suite tiene actualmente **267 pruebas / 4635 aserciones** (con `ext-gmp` y `ext-sodium` habilitados, como en CI) y pasa en PHP 8.0–8.6, incluidos PHP 8.5.6 y PHP 8.6.1. Con `ext-gmp` cargado se omiten 5 pruebas que verifican el comportamiento sin GMP; sin `ext-gmp` se omiten en su lugar las pruebas SM2 que requieren GMP (9 omitidas en total).
 
 ---
 

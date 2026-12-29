@@ -61,12 +61,12 @@ PHP 生态中密码学方案长期分散：Laravel 有自己的 `Crypt`，国密
 
 本库**不依赖**任何 Web 框架，仅以 Composer 包形式提供类与自动加载；在业务项目中 `composer require erikwang2013/encryption` 即可，与路由、容器、配置方式无关。
 
-前提为 **PHP ≥ 8.0** 且满足下文「环境要求」中的扩展与依赖。在此前提下，下列框架版本均可使用（与框架自带加密组件并行，按需注入 `EncryptionManager` 等即可）：
+前提为 **PHP ≥ 8.0** 且满足下文「环境要求」中的扩展与依赖。CI 会在 **PHP 8.0 至 8.6**（含 8.5、8.6）上运行完整测试套件。在此前提下，下列框架版本均可使用（与框架自带加密组件并行，按需注入 `EncryptionManager` 等即可）：
 
 | 框架 | 说明 |
 |------|------|
 | **Laravel** 7 / 8 / 9 / 10 / 11 | 在 **PHP 8.0+** 的运行环境中安装；仅当 Laravel 7 仍停留在 PHP 7.x 时才不满足本库 PHP 约束，需先升级运行环境。 |
-| **ThinkPHP** 6 / 8 | 在 TP 应用的标准 `composer.json` 中 `require` 本包即可。 |
+| **ThinkPHP** 6 / 8 | 在 TP 应用的标准 `composer.json` 中 `require` 本包即可。已在全新的 ThinkPHP 8 应用（PHP 8.5/8.6）中验证：`php think service:discover` 退出码 0。 |
 | **Hyperf** 2 / 3 | 在 Hyperf 服务的 `composer.json` 中引入；按 Hyperf 习惯可在 `config` 或工厂类中注册单例。 |
 | **webman** 1 / 2 | 在 webman 项目根目录执行 `composer require`，在业务类或 `support` 辅助函数中直接使用。 |
 
@@ -103,12 +103,18 @@ function app_encryption_manager(): \Erikwang2013\Encryption\EncryptionManager
 {
     static $mgr = null;
     if ($mgr === null) {
-        $master = base64_decode(config('app.master_key'), true);
+        $raw = config('app.master_key');
+        $master = is_string($raw) ? base64_decode($raw, true) : false;
+        if ($master === false || strlen($master) !== 32) {
+            throw new \RuntimeException('Invalid 32-byte master key.');
+        }
         $mgr = EncryptionManagerFactory::fromMasterKey($master, 'aes-256-gcm');
     }
     return $mgr;
 }
 ```
+
+已在全新的 ThinkPHP 8 应用（PHP 8.5/8.6）中验证：`composer require` 后 `php think service:discover` 退出码为 0，`app_encryption_manager()` 可正确解析 `EncryptionManager`。本包在 Composer 自动加载中不注册任何全局辅助函数，因此不会与 ThinkPHP 的 `app()`、`env()`、`config()`、`event()`、`base_path()` 等助手函数冲突。
 
 也可在 `app\service` 下定义 `EncryptionService` 并在控制器中注入，便于单测 Mock。
 
@@ -238,7 +244,7 @@ export ENCRYPTION_MASTER_KEY="$(php -r 'echo base64_encode(random_bytes(32)), PH
 
 | 项目 | 说明 |
 |------|------|
-| PHP | `^8.0`（与上述框架组合时，以本约束为准） |
+| PHP | `^8.0`（CI 已在 8.0–8.6 实测；与上述框架组合时，以本约束为准） |
 | 扩展 | `ext-openssl`（必需） |
 | 扩展 | `ext-sodium`（可选，用于 `sodium-xchacha20`） |
 | 扩展 | `ext-gmp`（可选，**SM2** 加解密与密钥生成） |
@@ -511,7 +517,7 @@ encryption/
 │   │                                每种语言各带一份本地化设计图（含 labels/*.json）
 ├── examples/plain-php/              可直接运行的纯 PHP 接入示例（bootstrap + demo）
 ├── scripts/i18n-build-svg.php       由词条字典生成 docs/i18n/<lang>/*.svg
-├── .github/workflows/tests.yml      CI：PHP 8.0–8.4 跑 phpunit（带 gmp + sodium）
+├── .github/workflows/tests.yml      CI：PHP 8.0–8.6 跑 phpunit（带 gmp + sodium）
 ├── composer.json                    psr-4 自动加载、PHP ^8.0、phpunit 开发依赖
 ├── phpunit.xml.dist
 ├── SECURITY.md                      漏洞披露流程
@@ -578,6 +584,8 @@ composer test
 ```
 
 等价于执行 `./vendor/bin/phpunit tests/`。若已为项目添加 `phpunit.xml`，可将 `composer.json` 中 `test` 脚本改为使用配置文件。
+
+当前测试套件共 **267 个测试 / 4635 条断言**（启用 `ext-gmp` 与 `ext-sodium`，与 CI 一致），在 PHP 8.0–8.6（含 PHP 8.5.6 与 PHP 8.6.1）上全部通过。启用 `ext-gmp` 时，5 个验证「缺少 GMP」守卫行为的用例会跳过；未启用 `ext-gmp` 时，需要 GMP 的 SM2 用例会跳过（共跳过 9 个）。
 
 ---
 

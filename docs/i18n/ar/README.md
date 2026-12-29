@@ -61,12 +61,12 @@
 
 لا تعتمد هذه الحزمة على أي إطار عمل ويب. فهي تُوزَّع كمكتبة Composer لا تحوي إلا الأصناف والتحميل التلقائي. وفي تطبيقك نفّذ `composer require erikwang2013/encryption`؛ فالتوجيه وحاوية الحقن والإعدادات لا علاقة لها بالأمر.
 
-تحتاج إلى **PHP ≥ 8.0** وإلى الإضافات والاعتماديات المذكورة في [المتطلبات](#المتطلبات). وبذلك تعمل إصدارات أطر العمل التالية (جنبًا إلى جنب مع واجهات التشفير الخاصة بكل إطار؛ مع حقن `EncryptionManager` وغيره حسب الحاجة):
+تحتاج إلى **PHP ≥ 8.0** وإلى الإضافات والاعتماديات المذكورة في [المتطلبات](#المتطلبات). وبذلك تعمل إصدارات أطر العمل التالية (جنبًا إلى جنب مع واجهات التشفير الخاصة بكل إطار؛ مع حقن `EncryptionManager` وغيره حسب الحاجة): يشغّل CI مجموعة الاختبارات الكاملة على **PHP 8.0–8.6** (بما في ذلك 8.5 و8.6).
 
 | إطار العمل | ملاحظات |
 |-----------|--------|
 | **Laravel** 7 / 8 / 9 / 10 / 11 | ثبّتها في بيئة تشغيل **PHP 8.0+**. الإصدار الوحيد الذي لا يستوفي قيد هذه الحزمة هو Laravel 7 العامل على PHP 7.x — فحدّث PHP أولًا. |
-| **ThinkPHP** 6 / 8 | أضف الحزمة إلى `require` في ملف `composer.json` القياسي الخاص بالتطبيق. |
+| **ThinkPHP** 6 / 8 | أضف الحزمة إلى `require` في ملف `composer.json` القياسي الخاص بالتطبيق. تم التحقق في تطبيق ThinkPHP 8 نظيف مع PHP 8.5/8.6 (`php think service:discover` برمز خروج 0). |
 | **Hyperf** 2 / 3 | اطلبها في ملف `composer.json` الخاص بالخدمة؛ وسجّل singleton في `config` أو factory كما اعتدت في Hyperf. |
 | **webman** 1 / 2 | نفّذ `composer require` في جذر المشروع؛ واستخدمها من أصناف الأعمال أو من مساعدات `support`. |
 
@@ -103,12 +103,18 @@ function app_encryption_manager(): \Erikwang2013\Encryption\EncryptionManager
 {
     static $mgr = null;
     if ($mgr === null) {
-        $master = base64_decode(config('app.master_key'), true);
+        $raw = config('app.master_key');
+        $master = is_string($raw) ? base64_decode($raw, true) : false;
+        if ($master === false || strlen($master) !== 32) {
+            throw new \RuntimeException('Invalid 32-byte master key.');
+        }
         $mgr = EncryptionManagerFactory::fromMasterKey($master, 'aes-256-gcm');
     }
     return $mgr;
 }
 ```
+
+تم التحقق في تطبيق ThinkPHP 8 نظيف مع PHP 8.5/8.6: بعد `composer require` ينتهي `php think service:discover` برمز خروج 0 ويحلل `app_encryption_manager()` الصنف `EncryptionManager`. لا تسجّل هذه الحزمة أي دوال مساعدة عامة في التحميل التلقائي لـ Composer، لذا لا تتعارض مع مساعدات ThinkPHP مثل `app()` و`env()` و`config()` و`event()` و`base_path()`.
 
 ويمكنك كذلك تعريف `EncryptionService` داخل `app\service` وحقنه في المتحكمات (controllers) لتسهيل المحاكاة في الاختبارات.
 
@@ -238,7 +244,7 @@ export ENCRYPTION_MASTER_KEY="$(php -r 'echo base64_encode(random_bytes(32)), PH
 
 | البند | التفاصيل |
 |------|---------|
-| PHP | `^8.0` (عند الدمج مع أطر العمل المذكورة أعلاه، يسود هذا القيد) |
+| PHP | `^8.0` (عند الدمج مع أطر العمل المذكورة أعلاه، يسود هذا القيد؛ مُختبَر في CI على PHP 8.0–8.6) |
 | الإضافة | `ext-openssl` (مطلوبة) |
 | الإضافة | `ext-sodium` (اختيارية، من أجل `sodium-xchacha20`) |
 | الإضافة | `ext-gmp` (اختيارية، لتشفير وفك تشفير **SM2** وتوليد المفاتيح) |
@@ -513,7 +519,7 @@ encryption/
 │   │                                نسخ مترجمة من المخططات (+ labels/*.json)
 ├── examples/plain-php/              تكامل Vanilla PHP قابل للتشغيل (bootstrap + عرض توضيحي)
 ├── scripts/i18n-build-svg.php       يبني docs/i18n/<lang>/*.svg من قواميس التسميات
-├── .github/workflows/tests.yml      تشغيل phpunit على PHP 8.0–8.4 في CI (gmp + sodium)
+├── .github/workflows/tests.yml      تشغيل phpunit على PHP 8.0–8.6 في CI (gmp + sodium)
 ├── composer.json                    تحميل psr-4 التلقائي، PHP ^8.0، اعتمادية phpunit للتطوير
 ├── phpunit.xml.dist
 ├── SECURITY.md                      سياسة الإفصاح عن الثغرات
@@ -580,6 +586,8 @@ composer test
 ```
 
 وهو مكافئ لـ `./vendor/bin/phpunit tests/`. وإذا أضفت ملف `phpunit.xml`، فوجّه إليه سكربت `test` في `composer.json`.
+
+تحتوي المجموعة حاليًا على **267 اختبارًا / 4635 تأكيدًا** (مع تفعيل `ext-gmp` و`ext-sodium` كما في CI)، وتنجح على PHP 8.0–8.6 بما في ذلك PHP 8.5.6 وPHP 8.6.1. عند تحميل `ext-gmp` يتم تخطي 5 اختبارات تتحقق من سلوك غياب GMP؛ وبدون `ext-gmp` يتم تخطي اختبارات SM2 التي تتطلب GMP بدلًا منها (9 متخطاة إجمالًا).
 
 ---
 
